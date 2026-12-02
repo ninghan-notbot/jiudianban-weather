@@ -28,8 +28,8 @@ jobs:
           from pathlib import Path
           from urllib.parse import urlencode,urlsplit
           from tempfile import TemporaryDirectory
-          import hashlib,json,os,subprocess,time
-
+          import base64,hashlib,json,os,subprocess,time
+          
           worker='https://jiudianban-weather-test.jiudianban-market-weather.workers.dev'
           secret=os.environ['DAILY_INGEST_SECRET']
           if len(secret)<40:raise RuntimeError('The project sync secret is missing')
@@ -38,11 +38,11 @@ jobs:
           assert len(funds)==37
           index_market={'000001':'sse','000300':'sse','000905':'sse','000852':'sse','000510':'sse','399001':'szse','399006':'szse'}
           blocked=set();outcomes=[];received=0
-
+          
           def quote_url(market,code):
               if market=='sse':return 'https://yunhq.sse.com.cn:32042/v1/sh1/dayk/'+code+'?'+urlencode({'select':'date,open,high,low,close,volume,amount','begin':-100,'end':-1})
               return 'https://www.szse.cn/api/market/ssjjhq/getHistoryData?'+urlencode({'marketId':'1','code':code,'cycleType':'32'})
-
+          
           def request(url,dest,headers=None,body=None):
               host=urlsplit(url).hostname
               if host in blocked:return 0
@@ -58,7 +58,23 @@ jobs:
               if status in (401,403,429):blocked.add(host)
               if r.returncode:print('Transport unavailable:',host,'exit',r.returncode)
               return status
-
+          
+          def sync_turnover_day(day,temp,request,ingest):
+              results=[]
+              sh='https://query.sse.com.cn/commonQuery.do?'+urlencode({'sqlId':'COMMON_SSE_SJ_GPSJ_CJGK_MRGK_C','PRODUCT_CODE':'01,02,03,11,17','type':'inParams','SEARCH_DATE':day})
+              file=temp/('sse-turnover-'+day+'.json');status=request(sh,file)
+              if status==200:ingest(file,'sse_turnover',date=day)
+              else:results.append({'market':'sse_turnover','date':day,'http':status,'state':'source_unavailable'})
+              prefix='https://www.szse.cn/api/report/ShowReport';extra={'CATALOGID':'1803_sczm','TABKEY':'tab1','txtQueryDate':day}
+              dated=temp/('szse-turnover-'+day+'.json');book=temp/('szse-turnover-'+day+'.xlsx')
+              status=request(prefix+'/data?'+urlencode({'SHOWTYPE':'JSON',**extra}),dated)
+              if status!=200:return results+[{'market':'szse_turnover','date':day,'http':status,'state':'date_source_unavailable'}]
+              status=request(prefix+'?'+urlencode({'SHOWTYPE':'xlsx',**extra}),book)
+              if status==200:
+                  packet=temp/('szse-turnover-'+day+'.packet.json');packet.write_text(json.dumps({'dated_json':dated.read_bytes().decode('utf-8'),'xlsx_base64':base64.b64encode(book.read_bytes()).decode('ascii')},separators=(',',':'),ensure_ascii=False),encoding='utf-8');ingest(packet,'szse_turnover',date=day)
+              else:results.append({'market':'szse_turnover','date':day,'http':status,'state':'amount_source_unavailable'})
+              return results
+          
           with TemporaryDirectory() as temp:
               temp=Path(temp);headers=temp/'auth.headers';headers.write_text('Authorization: Bearer '+secret+'\n');headers.chmod(0o600)
               def ingest(file,market,**query):
@@ -91,6 +107,12 @@ jobs:
                       if status==200:ingest(file,market,date=day)
                       else:outcomes.append({'market':market,'date':day,'http':status,'state':'source_unavailable'});print('Share source unavailable',market,day,status)
                       time.sleep(1.3)
+              for day in eligible[-3:]:
+                  try:
+                      outcomes.extend(sync_turnover_day(day,temp,request,ingest))
+                  except (RuntimeError,ValueError,UnicodeError,KeyError) as exc:
+                      print('Optional EOD turnover unavailable',day,type(exc).__name__)
+                  time.sleep(1.3)
               for code in sorted(funds|set(index_market)):
                   if code==first_code:continue
                   market=index_market.get(code) or ('szse' if code.startswith('15') else 'sse')
