@@ -1,15 +1,21 @@
 # Jiudianban Market Weather
 
-A free, independent, noncommercial observatory for mainland Chinese ETFs, designed and built by NH. The Chinese name plays on the 9:30 a.m. opening bell.
+**Reading market conditions and the direction of fund flows.** Jiudianban echoes the 9:30 a.m. opening of China's A-share market. An independent, free, noncommercial observation tool designed and built by NH.
 
-[Open the observatory](https://ninghan-notbot.github.io/jiudianban-weather/) · [Read quarterly share changes](https://ninghan-notbot.github.io/jiudianban-weather/disclosures.html) · [中文](README.md)
+[Open the daily ETF observatory](https://ninghan-notbot.github.io/jiudianban-weather/) · [Quarterly disclosures](https://ninghan-notbot.github.io/jiudianban-weather/disclosures.html) · [中文](README.md)
 
-Browse 37 ETFs and 12 overlapping index baskets. The September 2026 quarter includes 37 verified funds, including 34 of the 34 core holdings. All 37 funds have three quarters of reconciled history, backed by 111 filings and 74 matching quarter boundaries. The quarter gives fund units, including applicable off-exchange units. Interim financial statements for 37 ETFs also show six-month subscription and redemption consideration in yuan, including applicable in-kind securities. A daily yuan flow estimate requires different evidence. Each observation identifies the report period, source and physical PDF page.
+Follow 37 ETFs, a deduplicated core of 34 funds, and 12 index baskets. Browse exchange-reported daily shares, changes between consecutive trading dates, estimated net subscriptions, individual fund history, and seven market indexes. The initial daily window contains 31 observed trading dates, October 20 through December 1, 2026. Use the actual date shown in the live product for subsequent updates. All trading dates use Asia/Shanghai.
 
-![Desktop screenshot](desktop.jpg)
+![Actual desktop screen](desktop.jpg)
 
-The statutory disclosures are readable without JavaScript. Visitors may opt into native TradingView price and volume charts, download a dated share card and enable aggregate traffic measurement. [Mobile screenshot](mobile.jpg) · [Share card](share-card.png)
+Estimated net subscriptions equal the share change multiplied by the same day's unadjusted closing price. This may reflect in-kind creations and redemptions and valuation differences. The interface distinguishes these estimates from turnover, statutory financial consideration, and confirmed institutional transactions. Aggregates require the same trading date and complete coverage. Missing values remain unavailable.
 
-GitHub Pages serves the public client. A separate Cloudflare Worker and D1 database handle private archiving and optional aggregate counts. The first verified cloud-scheduled archive covered 16 Shenzhen funds for 1 December 2026. Full-pool daily coverage and broad consumer release remain outstanding. [Release status](RELEASE_STATUS.md) · [Sources](DATA_SOURCES.md)
+A fixed-pool share index and a zero-position cost scenario cover the observed daily window, with model limits stated in the product. Quarterly disclosures remain available as supporting context, with 111 reports across the 37 funds and 37 half-year reports. [Mobile screen](mobile.jpg) · [Share card](share-card.png)
 
-Original assets and research code retain their existing rights. Third-party components keep their own licenses. This site offers market observation for informational purposes.
+A free GitHub cloud workflow obtains bounded official observations and sends them to the owner's existing Cloudflare Worker and D1 for private validation and calculation. Only the public display data returns to this GitHub Pages site. Scheduled checks run on weekdays at 08:45, 12:55 and 22:05 Asia/Shanghai. A missing market preserves the latest complete observation. Actual executions and coverage are recorded separately from scheduled configuration.
+
+[Sources and scope](DATA_SOURCES.md) · [Release status](RELEASE_STATUS.md) · [Changelog](CHANGELOG.md) · [Actual cloud runs](https://github.com/ninghan-notbot/jiudianban-weather/actions/workflows/daily-source.yml)
+
+The repository contains the presentation assets and public factual summaries. Private research engines, credentials, deployment configuration, and raw archives remain with the owner. Original works are reserved, and third-party components retain their licenses. Information is for market observation and does not constitute investment advice.
+
+Designed & Built by NH · A Strategy Lab Project
