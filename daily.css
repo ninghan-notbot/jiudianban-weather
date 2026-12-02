@@ -8,3 +8,11 @@
 
 /* Exchange totals have their own dates, independent of the selected ETF day. */
 .market-turnover{padding:18px;margin:8px 0 24px;background:#f1f5ec;border:1px solid var(--line);border-radius:12px}.market-turnover h3{font-size:16px;margin:0}.market-turnover .section-head{margin-bottom:15px}.market-turnover .caption{margin-bottom:0}.turnover-kpis{display:grid;grid-template-columns:1.2fr 1fr 1fr;gap:16px}.turnover-kpis span,.turnover-kpis small{display:block;font-size:11px;color:var(--muted)}.turnover-kpis strong{display:block;font:600 23px ui-monospace,monospace;margin:7px 0}.turnover-kpis small{line-height:1.6}@media(max-width:760px){.market-turnover{padding:15px}.turnover-kpis{grid-template-columns:1fr 1fr}.turnover-kpis>div:first-child{grid-column:1/-1}.market-turnover .section-head{display:block}.market-turnover .pill{display:inline-block;margin-top:10px}.turnover-kpis strong{font-size:22px}}
+
+.release-label{display:block;margin-top:12px;color:var(--muted);font-size:12px}
+
+.shares-only #funds th:nth-child(4),.shares-only #funds td:nth-child(4),.shares-only #funds th:nth-child(5),.shares-only #funds td:nth-child(5),.shares-only #history th:nth-child(5),.shares-only #history td:nth-child(5),.shares-only #history th:nth-child(6),.shares-only #history td:nth-child(6){display:none}.segments label:has(input:disabled){display:none}.shares-only #funds table{min-width:510px}
+
+.no-trade-prices #history th:nth-child(5),.no-trade-prices #history td:nth-child(5){display:none}
+
+.index-kpis.brief{grid-template-columns:repeat(3,minmax(0,1fr))}#index-brief-table{min-width:470px}#index-brief-table small{display:block;color:var(--muted);font-size:11px}#index-brief-table tr.selected{background:#f0f5eb}.index-kpis.brief strong{font-size:19px}@media(max-width:600px){.index-kpis.brief strong{font-size:15px}.index-kpis.brief span{font-size:11px}}
