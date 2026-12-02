@@ -17,6 +17,8 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
+          from datetime import date, datetime, timedelta, timezone
+          from decimal import Decimal
           from urllib.request import urlopen
           base = 'https://ninghan-notbot.github.io/jiudianban-weather/'
           with urlopen(base + 'disclosures-data.json', timeout=20) as response:
@@ -29,6 +31,13 @@ jobs:
           assert len(quarters) >= 3 and all(q['verified'] == 37 for q in quarters[-3:])
           assert len({(r['code'], r['period']) for r in data['periods']}) == len(data['periods'])
           assert len(data['coverage']['history_complete_codes']) == 37
+          for r in data['periods']:
+              v = lambda key: Decimal(str(r[key]))
+              assert abs(v('closing_shares')-v('opening_shares')-v('net_share_change')) <= Decimal('0.01')
+          latest = date.fromisoformat(data['latest_period_end'])
+          today = datetime.now(timezone(timedelta(hours=8))).date()
+          if (today-latest).days > 140:
+              raise RuntimeError('No checked report newer than ' + str(latest) + ' in the 140-day freshness window')
           print('Public quarter:', data['latest_period'], 'verified funds:', coverage)
           print('Published periods:', len(quarters), 'reconciled observations:', len(data['periods']))
           PY
