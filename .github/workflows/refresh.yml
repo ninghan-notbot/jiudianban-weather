@@ -51,4 +51,3 @@ jobs:
           summary={'checked_utc':datetime.now(timezone.utc).isoformat(),'event':os.environ.get('GITHUB_EVENT_NAME','local_read_only_check'),'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),'homepage':'daily','funds':37,'core':34,'latest_shares':data['latest_data_date'],'latest_closed_index':closed[-1] if closed else None,'observed_trading_date_lag':lag,'turnover_date':market.get('date'),'render_check':'separate','three_day_natural_acceptance':'not inferred from this check'}
           Path(os.environ.get('RUNNER_TEMP','work/round5-root')+'/public-health.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2));print(json.dumps(summary,ensure_ascii=False))
           PYHEALTH
-
