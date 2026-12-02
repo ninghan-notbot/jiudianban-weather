@@ -68,13 +68,21 @@ jobs:
                   if status not in (200,202):raise RuntimeError('Private validation refused '+market+' '+str(query)+' HTTP '+str(status))
                   result=json.loads((temp/'reply.json').read_text());outcomes.append({'market':market,**query,'http':status,'state':result.get('state'),'coverage':result.get('coverage')})
                   print('Verified',market,query,status,result.get('state'))
-              first=temp/'sse-000001.json';status=request(quote_url('sse','000001'),first)
-              if status!=200:raise RuntimeError('Official trading calendar unavailable HTTP '+str(status))
-              calendar_data=json.loads(first.read_text());assert calendar_data['code']=='000001'
-              last_dates=[str(row[0])[:4]+'-'+str(row[0])[4:6]+'-'+str(row[0])[6:8] for row in calendar_data['kline']]
+              first=temp/'calendar.json';first_code='000001';first_market='sse'
+              status=request(quote_url(first_market,first_code),first)
+              if status==200:
+                  calendar_data=json.loads(first.read_text());assert calendar_data['code']=='000001'
+                  last_dates=[str(row[0])[:4]+'-'+str(row[0])[4:6]+'-'+str(row[0])[6:8] for row in calendar_data['kline']]
+              else:
+                  first_code='399001';first_market='szse'
+                  status=request(quote_url(first_market,first_code),first)
+                  if status!=200:raise RuntimeError('Both official trading calendars unavailable')
+                  calendar_data=json.loads(first.read_text());assert str(calendar_data['code'])=='0' and calendar_data['data']['code']=='399001'
+                  last_dates=[row[0] for row in calendar_data['data']['picupdata']]
+                  print('Using the independently published Shenzhen trading calendar')
               eligible=[d for d in last_dates if d<local.date().isoformat() or (d==local.date().isoformat() and (local.hour,local.minute)>=(15,15))]
               assert eligible and eligible==sorted(set(eligible))
-              ingest(first,'sse_prices',code='000001',lookback=100)
+              ingest(first,first_market+'_prices',code=first_code,lookback=100)
               for day in eligible[-3:]:
                   for market in ['sse','szse']:
                       if market=='sse':url='https://query.sse.com.cn/commonQuery.do?'+urlencode({'isPagination':'true','pageHelp.pageSize':10000,'pageHelp.pageNo':1,'pageHelp.beginPage':1,'pageHelp.cacheSize':1,'pageHelp.endPage':1,'sqlId':'COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L','STAT_DATE':day})
@@ -84,7 +92,7 @@ jobs:
                       else:outcomes.append({'market':market,'date':day,'http':status,'state':'source_unavailable'});print('Share source unavailable',market,day,status)
                       time.sleep(1.3)
               for code in sorted(funds|set(index_market)):
-                  if code=='000001':continue
+                  if code==first_code:continue
                   market=index_market.get(code) or ('szse' if code.startswith('15') else 'sse')
                   file=temp/(market+'-'+code);status=request(quote_url(market,code),file)
                   if status==200:ingest(file,market+'_prices',code=code,lookback=100)
@@ -96,6 +104,8 @@ jobs:
               data=json.loads(snapshot.read_text());assert data['schema_version']=='jiudianban.daily.v1' and data['mode']=='public' and data['public_allowed'] is True
               assert len(data['catalog'])==37 and data['daily'] and len(data['daily'][-1]['rows'])==37
               assert data['latest_data_date']>= '2026-12-01'
+              if len(eligible)>=2 and data['latest_data_date']<eligible[-2]:
+                  raise RuntimeError('Full-pool share archive is behind the latest completed prior trading day: '+data['latest_data_date'])
               destination=Path('daily-data.v1.json');tmp=destination.with_suffix('.json.tmp');tmp.write_bytes(snapshot.read_bytes());tmp.replace(destination)
               print('Public snapshot ready',data['latest_data_date'],'days',len(data['daily']),'core estimate coverage',data['daily'][-1]['core_summary']['estimate_coverage'])
           PYDAILY
@@ -108,6 +118,7 @@ jobs:
           git add -- daily-data.v1.json
           if git diff --cached --quiet; then exit 0; fi
           git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update verified daily ETF observations'
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' pull --rebase origin main
           git push origin HEAD:main
           python3 - <<'PYPAGES'
           import json,os,time
