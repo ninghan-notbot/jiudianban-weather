@@ -10,7 +10,7 @@ Follow 37 ETFs, a deduplicated core of 34 funds, and 12 index baskets. Browse ex
 
 Estimated net subscriptions equal the share change multiplied by the same day's unadjusted closing price. This may reflect in-kind creations and redemptions and valuation differences. The interface distinguishes these estimates from turnover, statutory financial consideration, and confirmed institutional transactions. Aggregates require the same trading date and complete coverage. Missing values remain unavailable.
 
-A fixed-pool share index and a zero-position cost scenario cover the observed daily window, with model limits stated in the product. Quarterly disclosures remain available as supporting context, with 111 reports across the 37 funds and 37 half-year reports. [Mobile screen](mobile.jpg) · [Share card](share-card.png)
+A fixed-pool share index and a zero-position cost scenario cover the observed daily window, with model limits stated in the product. Official end-of-day Shanghai and Shenzhen A-share turnover is shown separately from ETF flows, with market scope and matched dates. Quarterly disclosures remain available as supporting context, with 111 reports across the 37 funds and 37 half-year reports. [Mobile screen](mobile.jpg) · [Share card](share-card.png)
 
 A free GitHub cloud workflow obtains bounded official observations and sends them to the owner's existing Cloudflare Worker and D1 for private validation and calculation. Only the public display data returns to this GitHub Pages site. Scheduled checks run on weekdays at 08:45, 12:55 and 22:05 Asia/Shanghai. A missing market preserves the latest complete observation. Actual executions and coverage are recorded separately from scheduled configuration.
 

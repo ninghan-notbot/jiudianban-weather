@@ -52,7 +52,22 @@
   $('#history-rows').innerHTML=rows.slice().reverse().map(r=>`<tr><td>${r.date}</td><td>${r.previous_date||'—'}</td><td>${amount(r.shares)}</td><td class="${tone(r.delta_shares)}">${signedAmount(r.delta_shares)}</td><td>${num(r.close,3)}</td><td class="${tone(r.estimated_net_yuan)}">${signedAmount(r.estimated_net_yuan)}</td><td title="${esc(r.issues.join('；'))}">${r.quality==='complete'?'完整':esc(r.issues.join('；'))}</td></tr>`).join('');
  }
 
+ function turnoverView(data,selectedDate){
+  const source=data?.market_turnover;if(!source)return null;const matches=(source.history||[]).filter(p=>p.date===selectedDate);const d=matches.length===1?matches[0]:source;if(!Array.isArray(d.markets))return null;
+  const iso=x=>/^\d{4}-\d{2}-\d{2}$/.test(x||''),markets=['SSE','SZSE'].map(market=>{const matches=d.markets.filter(m=>m.market===market);return matches.length===1?matches[0]:{market,date:null,turnover_yuan:null};});
+  const complete=d.complete===true&&iso(d.date)&&markets.every(m=>m.date===d.date&&finite(m.turnover_yuan)&&m.turnover_yuan>=0)&&finite(d.total_turnover_yuan)&&d.total_turnover_yuan>=0;
+  return {date:iso(d.date)?d.date:null,complete,total:complete?d.total_turnover_yuan:null,markets,selectedDate,differentDate:d.date!==selectedDate,scope:typeof source.market_scope==='string'?source.market_scope:''};
+ }
+ function renderTurnover(){
+  const v=turnoverView(state.data,state.date);$('#market-turnover').hidden=!v;if(!v)return;
+  $('#turnover-date-note').textContent='成交额资料日 '+(v.date||'未记录')+' · Asia/Shanghai。'+(v.differentDate?'与所选 ETF 数据日 '+state.date+' 不同；所选日暂无成交额记录，独立展示最近归档日。':'与所选 ETF 数据日相同。')+'这是已披露日终成交额，不是盘中值或全天预测。';
+  const cell=(label,value,note)=>`<div><span>${label}</span><strong>${amount(value)}</strong><small>${esc(note)}</small></div>`;
+  $('#turnover-kpis').innerHTML=cell('沪深 A 股合计 / 亿元',v.total,v.complete?'同日两所齐全 · '+v.date:'两所同日资料未齐，合计留空')+v.markets.map(m=>cell(m.market==='SSE'?'上交所 A 股 / 亿元':'深交所 A 股 / 亿元',finite(m.turnover_yuan)&&m.turnover_yuan>=0?m.turnover_yuan:null,(m.date||'日期未记录')+' · '+(m.market==='SSE'?'主板 A 股 + 科创板':'主板 A 股 + 创业板'))).join('');
+  $('#turnover-scope').textContent=(v.scope?v.scope+'。':'')+'不含北交所、B股、回购，以及单列基金、债券、期权。显示保留2位小数；合计按原表最粗精度100万元（0.01亿元）取整。来源：上交所、深交所官方市场概况；成交额不是ETF份额变化或净申赎。';
+  $('#turnover-source').innerHTML=(state.data.market_turnover.sources||[]).filter(s=>['sse_turnover','szse_turnover'].includes(s.id)).map(s=>`<a href="${s.id==='sse_turnover'?'https://www.sse.com.cn/':'https://www.szse.cn/'}" target="_blank" rel="noopener noreferrer">${esc(s.name)}</a>：${esc(s.navigation||'官网市场概况')}`).join('；');
+ }
  function renderMarket(){
+  renderTurnover();
   const market=state.data.market||{catalog:[],history:[]},meta=market.catalog.find(r=>r.code===state.index),all=market.history.filter(r=>r.code===state.index&&r.date<=state.date),rows=all.slice(-65),current=all.find(r=>r.date===state.date);
   $('#index-kpis').innerHTML=[['收盘 · '+state.date,num(current?.close)+' 点'],['同日涨跌',signed(current?.pct_change)+'%'],['MA60',num(current?.ma60)+' 点'],['MA60乖离',signed(current?.bias_pct)+'%']].map(([label,value])=>`<div><span>${esc(label)}</span><strong>${value}</strong></div>`).join('');
   $('#index-chart').innerHTML=chart(rows,'close',{unit:'点',scale:1,overlay:'ma60'});
