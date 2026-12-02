@@ -1,0 +1,32 @@
+name: Refresh permitted public observations
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: '3,8,13,18,23,28,33,38,43,48,53,58 * * * *'
+permissions: {}
+concurrency:
+  group: public-observations
+  cancel-in-progress: false
+jobs:
+  refresh:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Read permitted public snapshot and validate freshness
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --retry 2 --max-time 25 'https://jiudianban-weather.weshopusa828.chatgpt.site/api/v1/snapshot' -o "$RUNNER_TEMP/snapshot.json"
+          python3 - "$RUNNER_TEMP/snapshot.json" <<'PY'
+          import json,sys,datetime
+          d=json.load(open(sys.argv[1]))
+          assert d['mode']=='public'
+          assert not d['etf']['rows'], 'Restricted ETF data must remain private'
+          g=d.get('gold') or {}
+          assert g.get('spot'), 'Gold observation unavailable'
+          stamp=datetime.datetime.fromisoformat(g['spot']['as_of'].replace('Z','+00:00'))
+          age=(datetime.datetime.now(datetime.timezone.utc)-stamp).total_seconds()
+          assert age >= -300, 'Observation timestamp is in the future'
+          if age >= 1800 or g.get('freshness')=='stale':
+              print('::notice::Source observation is stale; it remains visibly labelled on the site. Market closure may be expected.')
+          print('Public observation checked; no market values or credentials logged.')
+          PY
