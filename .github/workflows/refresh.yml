@@ -1,8 +1,8 @@
-name: Verify the public ETF observatory
+name: Verify the daily ETF product and archive health
 on:
   workflow_dispatch:
   schedule:
-    - cron: '35 13 * * 1-5'
+    - cron: '17,47 * * * *'
 permissions: {}
 concurrency:
   group: observatory-health
@@ -10,34 +10,45 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 2
+    timeout-minutes: 3
     steps:
-      - name: Verify public quarterly holdings and archive continuity on the published site
+      - name: Check the actual daily homepage, dated full pool and source lag
         shell: bash
         run: |
-          python3 - <<'PY'
-          import json
-          from datetime import date, datetime, timedelta, timezone
-          from decimal import Decimal
-          from urllib.request import urlopen
-          base = 'https://ninghan-notbot.github.io/jiudianban-weather/'
-          with urlopen(base + 'disclosures-data.json', timeout=20) as response:
-              data = json.load(response)
-          coverage = data['coverage']['latest_verified']
-          assert 1 <= coverage <= 37
-          with urlopen(base + 'disclosures.html', timeout=20) as response:
-              assert '159915' in response.read().decode('utf-8')
-          quarters = data['coverage']['history']['by_period']
-          assert len(quarters) >= 3 and all(q['verified'] == 37 for q in quarters[-3:])
-          assert len({(r['code'], r['period']) for r in data['periods']}) == len(data['periods'])
-          assert len(data['coverage']['history_complete_codes']) == 37
-          for r in data['periods']:
-              v = lambda key: Decimal(str(r[key]))
-              assert abs(v('closing_shares')-v('opening_shares')-v('net_share_change')) <= Decimal('0.01')
-          latest = date.fromisoformat(data['latest_period_end'])
-          today = datetime.now(timezone(timedelta(hours=8))).date()
-          if (today-latest).days > 140:
-              raise RuntimeError('No checked report newer than ' + str(latest) + ' in the 140-day freshness window')
-          print('Public quarter:', data['latest_period'], 'verified funds:', coverage)
-          print('Published periods:', len(quarters), 'reconciled observations:', len(data['periods']))
-          PY
+          python3 - <<'PYHEALTH'
+          """Check the deployed product; do not collect data or substitute dispatch for schedule."""
+          from urllib.request import Request,urlopen
+          from datetime import datetime,timezone
+          from pathlib import Path
+          from decimal import Decimal,ROUND_HALF_UP
+          import json,os,re
+          base='https://ninghan-notbot.github.io/jiudianban-weather/'
+          def read(path):
+              with urlopen(Request(base+path,headers={'User-Agent':'Jiudianban public product health','Cache-Control':'no-cache'}),timeout=25) as r:
+                  assert r.status==200
+                  return r.read()
+          html=read('').decode('utf-8');assert 'id="hero-date"' in html and 'daily.js' in html,'Public root is not the daily ETF homepage'
+          data=json.loads(read('daily-data.v1.json'));assert data['schema_version']=='jiudianban.daily.v1' and data['public_allowed'] is True
+          latest=data['daily'][-1];rows=latest['rows'];assert latest['date']==data['latest_data_date']
+          assert len(rows)==37 and len({r['code'] for r in rows})==37 and all(r['date']==latest['date'] for r in rows)
+          core={f['code'] for f in data['catalog'] if f['core']};assert len(core)==34
+          assert latest['core_summary']['shares_coverage']==34 and latest['core_summary']['delta_coverage']==34
+          assert all(r['price_date']==r['date'] for r in rows if r.get('estimated_net_yuan') is not None)
+          market=data.get('market_turnover') or {}
+          if market.get('complete'):
+              ms=market['markets'];assert len(ms)==2 and {m['market'] for m in ms}=={'SSE','SZSE'}
+              assert all(m['date']==market['date'] for m in ms)
+              precision=Decimal(str(market['total_precision_yuan']))
+              expected=(sum(Decimal(str(m['turnover_yuan'])) for m in ms)/precision).quantize(Decimal(1),rounding=ROUND_HALF_UP)*precision
+              assert expected==Decimal(str(market['total_turnover_yuan']))
+          # Trading-day lag uses actual official index dates, rather than weekday assumptions.
+          closed=sorted({r['date'] for r in data.get('market',{}).get('history',[]) if r.get('close') is not None})
+          lag=sum(d>data['latest_data_date'] for d in closed)
+          if lag>1:raise RuntimeError('The ETF archive is behind '+str(lag)+' observed trading dates')
+          source_ms=datetime.fromisoformat(data['source_snapshot_at'].replace('Z','+00:00'))
+          if (datetime.now(timezone.utc)-source_ms).total_seconds()>96*3600:
+              print('::warning::The displayed source archive is older than 96 hours; this alone does not distinguish a holiday or delayed disclosure from a collection fault. Check the event-level source receipts.')
+          summary={'checked_utc':datetime.now(timezone.utc).isoformat(),'event':os.environ.get('GITHUB_EVENT_NAME','local_read_only_check'),'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),'homepage':'daily','funds':37,'core':34,'latest_shares':data['latest_data_date'],'latest_closed_index':closed[-1] if closed else None,'observed_trading_date_lag':lag,'turnover_date':market.get('date'),'render_check':'separate','three_day_natural_acceptance':'not inferred from this check'}
+          Path(os.environ.get('RUNNER_TEMP','work/round5-root')+'/public-health.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2));print(json.dumps(summary,ensure_ascii=False))
+          PYHEALTH
+
