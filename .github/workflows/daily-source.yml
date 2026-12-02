@@ -91,7 +91,7 @@ jobs:
               headers.write_text('Authorization: Bearer '+secret+'\n');headers.chmod(0o600)
               snapshot=temp/'snapshot.json';status=request(worker+'/api/private/daily-snapshot',snapshot,headers)
               if status!=200:raise RuntimeError('No complete verified daily snapshot HTTP '+str(status))
-              data=json.loads(snapshot.read_text());assert data['schema_version']=='daily.v1' and data['mode']=='public'
+              data=json.loads(snapshot.read_text());assert data['schema_version']=='jiudianban.daily.v1' and data['mode']=='public' and data['public_allowed'] is True
               assert len(data['catalog'])==37 and data['daily'] and len(data['daily'][-1]['rows'])==37
               assert data['latest_data_date']>= '2026-12-01'
               data['automation']={'runner':'GitHub Actions','attempted_at':datetime.now(timezone.utc).isoformat(),'observations':outcomes,'calendar_source':'official_sse_price:000001'}
