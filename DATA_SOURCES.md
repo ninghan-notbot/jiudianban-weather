@@ -8,6 +8,8 @@
 | 价格及成交量、指数 | TradingView 免费原厂嵌入，保留来源标识 | 交易所、品种、行情日期与延迟见组件 |
 | 日终场内份额 | 深交所官方公示报表，仅在专用 D1 私有归档 | 报表自身日期及整数份额。既有私有基线不经公众 API 返回 |
 
+111 份原件均核对基金身份，37 份三季报来源为上交所、巨潮或管理人官网。前两季的 74 份包括 5 份交易所或巨潮原件及 69 份由公开基金销售机构附载的基金管理人法定文件。
+
 公开季报只选取核实过的个别法定事实并作独立统计与制图。未取得整份基金报告或交易所每日行情库的开放许可证。单纯事实、合理加工公开信息的适用判断结合披露制度与裁判案例；未转载报告全文、供应商数据集或第三方曲线。
 
 [证监会基金信息披露办法](https://www.csrc.gov.cn/csrc/c106256/c1653985/content.shtml) · [最高法指导性案例 264](https://www.court.gov.cn/zixun/xiangqing/474471.html) · [交易所信息授权声明](https://www.sseinfo.com/aboutus/authstatement/) · [TradingView 原厂组件](https://www.tradingview.com/widget-docs/) · [亚太市场可用性](https://www.tradingview.com/widget-docs/markets/asia-pacific/)

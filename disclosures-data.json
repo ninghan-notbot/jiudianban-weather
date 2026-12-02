@@ -3,7 +3,7 @@
   "latest_period": "2026Q3",
   "latest_period_start": "2026-07-01",
   "latest_period_end": "2026-09-30",
-  "verified_at": "2026-12-02T04:49:54.229811+00:00",
+  "verified_at": "2026-12-02T04:58:04.508834+00:00",
   "timezone": "Asia/Shanghai",
   "unit": "份",
   "coverage": {
@@ -12,9 +12,476 @@
     "core_verified": 34,
     "core_expected": 34,
     "history_complete_codes": [
+      "510300",
+      "510310",
+      "510330",
+      "159919",
+      "515330",
       "510050",
-      "159915"
-    ]
+      "510100",
+      "512100",
+      "159845",
+      "560010",
+      "159629",
+      "159633",
+      "588080",
+      "588050",
+      "588000",
+      "159915",
+      "159952",
+      "159977",
+      "510500",
+      "159922",
+      "512500",
+      "510180",
+      "510230",
+      "515800",
+      "159901",
+      "159338",
+      "159351",
+      "159352",
+      "159361",
+      "512050",
+      "563220",
+      "563360",
+      "563800",
+      "560050",
+      "159339",
+      "159949",
+      "159353"
+    ],
+    "history": {
+      "by_period": [
+        {
+          "period": "2026Q1",
+          "verified": 37,
+          "expected": 37
+        },
+        {
+          "period": "2026Q2",
+          "verified": 37,
+          "expected": 37
+        },
+        {
+          "period": "2026Q3",
+          "verified": 37,
+          "expected": 37
+        }
+      ],
+      "funds": [
+        {
+          "code": "510300",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "510310",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "510330",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159919",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "515330",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "510050",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "510100",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "512100",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159845",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "560010",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159629",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159633",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "588080",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "588050",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "588000",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159915",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159952",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159977",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "510500",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159922",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "512500",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "510180",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "510230",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "515800",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159901",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159338",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159351",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159352",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159361",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "512050",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "563220",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "563360",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "563800",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "560050",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159339",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159949",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        },
+        {
+          "code": "159353",
+          "consecutive_quarters": 3,
+          "available_periods": [
+            "2026Q1",
+            "2026Q2",
+            "2026Q3"
+          ]
+        }
+      ],
+      "latest_two_codes": [
+        "510300",
+        "510310",
+        "510330",
+        "159919",
+        "515330",
+        "510050",
+        "510100",
+        "512100",
+        "159845",
+        "560010",
+        "159629",
+        "159633",
+        "588080",
+        "588050",
+        "588000",
+        "159915",
+        "159952",
+        "159977",
+        "510500",
+        "159922",
+        "512500",
+        "510180",
+        "510230",
+        "515800",
+        "159901",
+        "159338",
+        "159351",
+        "159352",
+        "159361",
+        "512050",
+        "563220",
+        "563360",
+        "563800",
+        "560050",
+        "159339",
+        "159949",
+        "159353"
+      ],
+      "complete_codes": [
+        "510300",
+        "510310",
+        "510330",
+        "159919",
+        "515330",
+        "510050",
+        "510100",
+        "512100",
+        "159845",
+        "560010",
+        "159629",
+        "159633",
+        "588080",
+        "588050",
+        "588000",
+        "159915",
+        "159952",
+        "159977",
+        "510500",
+        "159922",
+        "512500",
+        "510180",
+        "510230",
+        "515800",
+        "159901",
+        "159338",
+        "159351",
+        "159352",
+        "159361",
+        "512050",
+        "563220",
+        "563360",
+        "563800",
+        "560050",
+        "159339",
+        "159949",
+        "159353"
+      ]
+    }
   },
   "funds": [
     {
@@ -1313,6 +1780,266 @@
       ]
     },
     {
+      "code": "159338",
+      "name": "中证A500ETF国泰",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 24830086664,
+      "closing_shares": 17825086664,
+      "net_share_change": -7005000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827151727_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "中证A500ETF国泰2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159339",
+      "name": "A500ETF银华",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-20",
+      "opening_shares": 2174086841,
+      "closing_shares": 1838086841,
+      "net_share_change": -336000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607191827110521_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "A500ETF银华2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159351",
+      "name": "A500ETF嘉实",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 8186123357,
+      "closing_shares": 5924123357,
+      "net_share_change": -2262000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154467_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "A500ETF嘉实2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159352",
+      "name": "A500ETF南方",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 30057101746,
+      "closing_shares": 21591101746,
+      "net_share_change": -8466000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827159320_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "A500ETF南方2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159353",
+      "name": "中证A500ETF景顺",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 3380161812,
+      "closing_shares": 2840161812,
+      "net_share_change": -540000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154826_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "中证A500ETF景顺2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159361",
+      "name": "A500ETF易方达",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 20801090279,
+      "closing_shares": 18938090279,
+      "net_share_change": -1863000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827150771_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "A500ETF易方达2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159629",
+      "name": "中证1000ETF富国",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 697252663,
+      "closing_shares": 357252663,
+      "net_share_change": -340000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827157440_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "中证1000ETF富国2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159633",
+      "name": "中证1000ETF易方达",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 678162658,
+      "closing_shares": 502162658,
+      "net_share_change": -176000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827150738_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "中证1000ETF易方达2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159845",
+      "name": "中证1000ETF华夏",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 2276425606,
+      "closing_shares": 1326425606,
+      "net_share_change": -950000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827152582_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "中证1000ETF华夏2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159901",
+      "name": "深证100ETF易方达",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 1816930702,
+      "closing_shares": 940530702,
+      "net_share_change": -876400000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827150766_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "深证100ETF易方达2026年第2季度报告"
+        }
+      ]
+    },
+    {
       "code": "159915",
       "name": "创业板ETF易方达",
       "period": "2026Q2",
@@ -1327,10 +2054,17 @@
       "split_change_shares": 0,
       "shares_scope": "基金全部份额；非交易所每日上市份额序列",
       "verification": "derived_from_primary",
-      "derivation": "2026H1累计发生额减2026Q1累计发生额；6/30与3/31总份额为原报告存量事实。未把中报半年流量直接标为第二季度。",
+      "derivation": "期初、期末存量另经本季度报告核对；发生额仍按以下明确派生。2026H1累计发生额减2026Q1累计发生额；6/30与3/31总份额为原报告存量事实。未把中报半年流量直接标为第二季度。",
       "off_exchange_opening_shares": 4668623,
       "off_exchange_closing_shares": 3568623,
       "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827150815_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "创业板ETF易方达2026年第2季度报告"
+        },
         {
           "url": "https://cdn.efunds.com.cn/owch/data/bulletin/20260422/%E6%98%93%E6%96%B9%E8%BE%BE%E5%88%9B%E4%B8%9A%E6%9D%BF%E4%BA%A4%E6%98%93%E5%9E%8B%E5%BC%80%E6%94%BE%E5%BC%8F%E6%8C%87%E6%95%B0%E8%AF%81%E5%88%B8%E6%8A%95%E8%B5%84%E5%9F%BA%E9%87%912026%E5%B9%B4%E7%AC%AC1%E5%AD%A3%E5%BA%A6%E6%8A%A5%E5%91%8A.pdf?from=person",
           "pages": [
@@ -1345,6 +2079,137 @@
             48
           ],
           "title": "创业板ETF易方达 2026中期报告"
+        }
+      ],
+      "direct_quarter_stock_verified": true
+    },
+    {
+      "code": "159919",
+      "name": "沪深300ETF嘉实",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 19964916676,
+      "closing_shares": 6939216676,
+      "net_share_change": -13025700000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154441_1.pdf",
+          "pages": [
+            11
+          ],
+          "title": "沪深300ETF嘉实2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159922",
+      "name": "中证500ETF嘉实",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 4173676765,
+      "closing_shares": 2241676765,
+      "net_share_change": -1932000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154464_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "中证500ETF嘉实2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159949",
+      "name": "创业板50ETF华安",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 13785785113,
+      "closing_shares": 12230785113,
+      "net_share_change": -1555000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827152487_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "创业板50ETF华安2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159952",
+      "name": "创业板ETF广发",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-20",
+      "opening_shares": 5617984929,
+      "closing_shares": 3452184929,
+      "net_share_change": -2165800000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607191827110584_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "创业板ETF广发2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159977",
+      "name": "创业板ETF天弘",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 3985872820,
+      "closing_shares": 2999872820,
+      "net_share_change": -986000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827148633_1.pdf",
+          "pages": [
+            11
+          ],
+          "title": "创业板ETF天弘2026年第2季度报告"
         }
       ]
     },
@@ -1373,6 +2238,788 @@
             13
           ],
           "title": "上证50ETF华夏 2026Q2报告"
+        }
+      ]
+    },
+    {
+      "code": "510100",
+      "name": "上证50ETF易方达",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 1102106830,
+      "closing_shares": 1087706830,
+      "net_share_change": -14400000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153937_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "上证50ETF易方达2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510180",
+      "name": "上证180ETF华安",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 5564557679,
+      "closing_shares": 4470057679,
+      "net_share_change": -1094500000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154030_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "上证180ETF华安2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510230",
+      "name": "金融ETF国泰",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 3281808035,
+      "closing_shares": 920808035,
+      "net_share_change": -2361000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153421_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "金融ETF国泰2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 44828587690,
+      "closing_shares": 18914887690,
+      "net_share_change": -25913700000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://www.sse.com.cn/",
+          "pages": [
+            12
+          ],
+          "title": "沪深300ETF华泰柏瑞2026年第2季度报告",
+          "link_mode": "homepage_search"
+        }
+      ]
+    },
+    {
+      "code": "510310",
+      "name": "沪深300ETF易方达",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 31788203922,
+      "closing_shares": 11644903922,
+      "net_share_change": -20143300000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154027_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "沪深300ETF易方达2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510330",
+      "name": "沪深300ETF华夏",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 19437549828,
+      "closing_shares": 7489149828,
+      "net_share_change": -11948400000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153779_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "沪深300ETF华夏2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 9436568617,
+      "closing_shares": 4148568617,
+      "net_share_change": -5288000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827158586_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "中证500ETF南方2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "512050",
+      "name": "A500ETF华夏",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 22435992187,
+      "closing_shares": 13255992187,
+      "net_share_change": -9180000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153729_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "A500ETF华夏2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "512100",
+      "name": "中证1000ETF南方",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 7565217646,
+      "closing_shares": 3077217646,
+      "net_share_change": -4488000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827158594_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "中证1000ETF南方2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "512500",
+      "name": "中证500ETF华夏",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 3227208794,
+      "closing_shares": 1559208794,
+      "net_share_change": -1668000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154112_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "中证500ETF华夏2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "515330",
+      "name": "沪深300ETF天弘",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 6509709496,
+      "closing_shares": 5384709496,
+      "net_share_change": -1125000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153433_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "沪深300ETF天弘2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "515800",
+      "name": "中证800ETF汇添富",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 4182437198,
+      "closing_shares": 3021437198,
+      "net_share_change": -1161000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154032_1.pdf",
+          "pages": [
+            27
+          ],
+          "title": "中证800ETF汇添富2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "560010",
+      "name": "中证1000ETF广发",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-20",
+      "opening_shares": 2020621726,
+      "closing_shares": 2420621726,
+      "net_share_change": 400000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607191827112901_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "中证1000ETF广发2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "560050",
+      "name": "中国A50ETF汇添富",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 3227434415,
+      "closing_shares": 2297434415,
+      "net_share_change": -930000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153467_1.pdf",
+          "pages": [
+            28
+          ],
+          "title": "中国A50ETF汇添富2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "563220",
+      "name": "A500ETF富国",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 7709013687,
+      "closing_shares": 5963013687,
+      "net_share_change": -1746000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827155406_1.pdf",
+          "pages": [
+            18
+          ],
+          "title": "A500ETF富国2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "563360",
+      "name": "A500ETF华泰柏瑞",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 30919987426,
+      "closing_shares": 22225987426,
+      "net_share_change": -8694000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://www.sse.com.cn/",
+          "pages": [
+            12
+          ],
+          "title": "A500ETF华泰柏瑞2026年第2季度报告",
+          "link_mode": "homepage_search"
+        }
+      ]
+    },
+    {
+      "code": "563800",
+      "name": "A500ETF广发",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-20",
+      "opening_shares": 9997978099,
+      "closing_shares": 7093978099,
+      "net_share_change": -2904000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607191827112931_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "A500ETF广发2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "588000",
+      "name": "科创50ETF华夏",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 51788668177,
+      "closing_shares": 29831668177,
+      "net_share_change": -21957000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153829_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "科创50ETF华夏2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "588050",
+      "name": "科创50ETF工银",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 6445241293,
+      "closing_shares": 4331241293,
+      "net_share_change": -2114000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827154095_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "科创50ETF工银2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "588080",
+      "name": "科创50ETF易方达",
+      "period": "2026Q2",
+      "period_start": "2026-04-01",
+      "period_end": "2026-06-30",
+      "published_at": "2026-07-21",
+      "opening_shares": 29068628122,
+      "closing_shares": 18766628122,
+      "net_share_change": -10302000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202607201827153489_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "科创50ETF易方达2026年第2季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159338",
+      "name": "中证A500ETF国泰",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 31286086664,
+      "closing_shares": 24830086664,
+      "net_share_change": -6456000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821382494_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "中证A500ETF国泰2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159339",
+      "name": "A500ETF银华",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-21",
+      "opening_shares": 2726086841,
+      "closing_shares": 2174086841,
+      "net_share_change": -552000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604201821352517_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "A500ETF银华2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159351",
+      "name": "A500ETF嘉实",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 8798123357,
+      "closing_shares": 8186123357,
+      "net_share_change": -612000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821384369_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "A500ETF嘉实2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159352",
+      "name": "A500ETF南方",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 38688101746,
+      "closing_shares": 30057101746,
+      "net_share_change": -8631000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821383550_1.pdf",
+          "pages": [
+            11
+          ],
+          "title": "A500ETF南方2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159353",
+      "name": "中证A500ETF景顺",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 4238161812,
+      "closing_shares": 3380161812,
+      "net_share_change": -858000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://static.cninfo.com.cn/finalpage/2026-04-22/1225137721.PDF",
+          "pages": [
+            12
+          ],
+          "title": "中证A500ETF景顺2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159361",
+      "name": "A500ETF易方达",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 27875090279,
+      "closing_shares": 20801090279,
+      "net_share_change": -7074000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821386430_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "A500ETF易方达2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159629",
+      "name": "中证1000ETF富国",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 4257252663,
+      "closing_shares": 697252663,
+      "net_share_change": -3560000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821395163_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "中证1000ETF富国2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159633",
+      "name": "中证1000ETF易方达",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 484162658,
+      "closing_shares": 678162658,
+      "net_share_change": 194000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821386437_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "中证1000ETF易方达2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159845",
+      "name": "中证1000ETF华夏",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 15932425606,
+      "closing_shares": 2276425606,
+      "net_share_change": -13656000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821382898_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "中证1000ETF华夏2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159901",
+      "name": "深证100ETF易方达",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 2045830702,
+      "closing_shares": 1816930702,
+      "net_share_change": -228900000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821386525_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "深证100ETF易方达2026年第1季度报告"
         }
       ]
     },
@@ -1406,6 +3053,136 @@
       ]
     },
     {
+      "code": "159919",
+      "name": "沪深300ETF嘉实",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 40818816676,
+      "closing_shares": 19964916676,
+      "net_share_change": -20853900000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821385388_1.pdf",
+          "pages": [
+            11
+          ],
+          "title": "沪深300ETF嘉实2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159922",
+      "name": "中证500ETF嘉实",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 5213676765,
+      "closing_shares": 4173676765,
+      "net_share_change": -1040000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821385338_1.pdf",
+          "pages": [
+            11
+          ],
+          "title": "中证500ETF嘉实2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159949",
+      "name": "创业板50ETF华安",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 20140785113,
+      "closing_shares": 13785785113,
+      "net_share_change": -6355000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821384417_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "创业板50ETF华安2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159952",
+      "name": "创业板ETF广发",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 7071484929,
+      "closing_shares": 5617984929,
+      "net_share_change": -1453500000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821382447_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "创业板ETF广发2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "159977",
+      "name": "创业板ETF天弘",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 5165872820,
+      "closing_shares": 3985872820,
+      "net_share_change": -1180000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821382620_1.pdf",
+          "pages": [
+            11
+          ],
+          "title": "创业板ETF天弘2026年第1季度报告"
+        }
+      ]
+    },
+    {
       "code": "510050",
       "name": "上证50ETF华夏",
       "period": "2026Q1",
@@ -1430,6 +3207,528 @@
             13
           ],
           "title": "上证50ETF华夏 2026Q1报告"
+        }
+      ]
+    },
+    {
+      "code": "510100",
+      "name": "上证50ETF易方达",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 1572806830,
+      "closing_shares": 1102106830,
+      "net_share_change": -470700000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389896_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "上证50ETF易方达2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510180",
+      "name": "上证180ETF华安",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 5691057679,
+      "closing_shares": 5564557679,
+      "net_share_change": -126500000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389741_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "上证180ETF华安2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510230",
+      "name": "金融ETF国泰",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 3303808035,
+      "closing_shares": 3281808035,
+      "net_share_change": -22000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389689_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "金融ETF国泰2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 88829587690,
+      "closing_shares": 44828587690,
+      "net_share_change": -44001000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://www.sse.com.cn/",
+          "pages": [
+            12
+          ],
+          "title": "沪深300ETF华泰柏瑞2026年第1季度报告",
+          "link_mode": "homepage_search"
+        }
+      ]
+    },
+    {
+      "code": "510310",
+      "name": "沪深300ETF易方达",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 65934431663,
+      "closing_shares": 31788203922,
+      "net_share_change": -34146227741,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389991_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "沪深300ETF易方达2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510330",
+      "name": "沪深300ETF华夏",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 47424849828,
+      "closing_shares": 19437549828,
+      "net_share_change": -27987300000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389660_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "沪深300ETF华夏2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 19064568617,
+      "closing_shares": 9436568617,
+      "net_share_change": -9628000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821393101_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "中证500ETF南方2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "512050",
+      "name": "A500ETF华夏",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 35419992187,
+      "closing_shares": 22435992187,
+      "net_share_change": -12984000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389695_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "A500ETF华夏2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "512100",
+      "name": "中证1000ETF南方",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 25651217646,
+      "closing_shares": 7565217646,
+      "net_share_change": -18086000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821393092_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "中证1000ETF南方2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "512500",
+      "name": "中证500ETF华夏",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 4340008794,
+      "closing_shares": 3227208794,
+      "net_share_change": -1112800000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389611_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "中证500ETF华夏2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "515330",
+      "name": "沪深300ETF天弘",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 6155709496,
+      "closing_shares": 6509709496,
+      "net_share_change": 354000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389635_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "沪深300ETF天弘2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "515800",
+      "name": "中证800ETF汇添富",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 4290437198,
+      "closing_shares": 4182437198,
+      "net_share_change": -108000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390033_1.pdf",
+          "pages": [
+            26
+          ],
+          "title": "中证800ETF汇添富2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "560010",
+      "name": "中证1000ETF广发",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 11484621726,
+      "closing_shares": 2020621726,
+      "net_share_change": -9464000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390013_1.pdf",
+          "pages": [
+            13
+          ],
+          "title": "中证1000ETF广发2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "560050",
+      "name": "中国A50ETF汇添富",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 3824934415,
+      "closing_shares": 3227434415,
+      "net_share_change": -597500000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390119_1.pdf",
+          "pages": [
+            27
+          ],
+          "title": "中国A50ETF汇添富2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "563220",
+      "name": "A500ETF富国",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 11498013687,
+      "closing_shares": 7709013687,
+      "net_share_change": -3789000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821392652_1.pdf",
+          "pages": [
+            18
+          ],
+          "title": "A500ETF富国2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "563360",
+      "name": "A500ETF华泰柏瑞",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 39229987426,
+      "closing_shares": 30919987426,
+      "net_share_change": -8310000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://www.sse.com.cn/",
+          "pages": [
+            12
+          ],
+          "title": "A500ETF华泰柏瑞2026年第1季度报告",
+          "link_mode": "homepage_search"
+        }
+      ]
+    },
+    {
+      "code": "563800",
+      "name": "A500ETF广发",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 18175978099,
+      "closing_shares": 9997978099,
+      "net_share_change": -8178000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389939_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "A500ETF广发2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "588000",
+      "name": "科创50ETF华夏",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 53710168177,
+      "closing_shares": 51788668177,
+      "net_share_change": -1921500000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821389632_1.pdf",
+          "pages": [
+            14
+          ],
+          "title": "科创50ETF华夏2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "588050",
+      "name": "科创50ETF工银",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 8235241293,
+      "closing_shares": 6445241293,
+      "net_share_change": -1790000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821393688_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "科创50ETF工银2026年第1季度报告"
+        }
+      ]
+    },
+    {
+      "code": "588080",
+      "name": "科创50ETF易方达",
+      "period": "2026Q1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-03-31",
+      "published_at": "2026-04-22",
+      "opening_shares": 51511628122,
+      "closing_shares": 29068628122,
+      "net_share_change": -22443000000,
+      "subscription_shares": null,
+      "redemption_shares": null,
+      "split_change_shares": null,
+      "shares_scope": "基金全部份额，含报告范围内场外份额；非交易所每日上市份额",
+      "verification": "primary_report",
+      "derivation": null,
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202604211821390080_1.pdf",
+          "pages": [
+            12
+          ],
+          "title": "科创50ETF易方达2026年第1季度报告"
         }
       ]
     }
