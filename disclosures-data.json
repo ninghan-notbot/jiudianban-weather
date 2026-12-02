@@ -3,7 +3,7 @@
   "latest_period": "2026Q3",
   "latest_period_start": "2026-07-01",
   "latest_period_end": "2026-09-30",
-  "verified_at": "2026-12-02T04:58:04.508834+00:00",
+  "verified_at": "2026-12-02T05:16:11.859485+00:00",
   "timezone": "Asia/Shanghai",
   "unit": "份",
   "coverage": {
@@ -810,7 +810,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 17825086664,
       "closing_shares": 21128086664,
       "net_share_change": 3303000000,
@@ -836,7 +837,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-26",
+      "date_basis": "报告送出日",
       "opening_shares": 1838086841,
       "closing_shares": 1796086841,
       "net_share_change": -42000000,
@@ -862,7 +864,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 5924123357,
       "closing_shares": 7223123357,
       "net_share_change": 1299000000,
@@ -888,7 +891,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 21591101746,
       "closing_shares": 26466101746,
       "net_share_change": 4875000000,
@@ -914,7 +918,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 2840161812,
       "closing_shares": 4121161812,
       "net_share_change": 1281000000,
@@ -940,7 +945,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 18938090279,
       "closing_shares": 22628090279,
       "net_share_change": 3690000000,
@@ -966,7 +972,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 357252663,
       "closing_shares": 889252663,
       "net_share_change": 532000000,
@@ -992,7 +999,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 502162658,
       "closing_shares": 1094162658,
       "net_share_change": 592000000,
@@ -1018,7 +1026,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 1326425606,
       "closing_shares": 2619425606,
       "net_share_change": 1293000000,
@@ -1044,7 +1053,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 940530702,
       "closing_shares": 1092430702,
       "net_share_change": 151900000,
@@ -1098,7 +1108,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 6939216676,
       "closing_shares": 6866316676,
       "net_share_change": -72900000,
@@ -1124,7 +1135,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 2241676765,
       "closing_shares": 2802676765,
       "net_share_change": 561000000,
@@ -1150,7 +1162,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 12230785113,
       "closing_shares": 16269785113,
       "net_share_change": 4039000000,
@@ -1176,7 +1189,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 3452184929,
       "closing_shares": 6058284929,
       "net_share_change": 2606100000,
@@ -1202,7 +1216,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 2999872820,
       "closing_shares": 4077872820,
       "net_share_change": 1078000000,
@@ -1256,7 +1271,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 1087706830,
       "closing_shares": 962606830,
       "net_share_change": -125100000,
@@ -1283,7 +1299,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 4470057679,
       "closing_shares": 4427057679,
       "net_share_change": -43000000,
@@ -1310,7 +1327,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 920808035,
       "closing_shares": 672808035,
       "net_share_change": -248000000,
@@ -1337,7 +1355,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 18914887690,
       "closing_shares": 24119587690,
       "net_share_change": 5204700000,
@@ -1364,7 +1383,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 11644903922,
       "closing_shares": 12031903922,
       "net_share_change": 387000000,
@@ -1390,7 +1410,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 7489149828,
       "closing_shares": 8507049828,
       "net_share_change": 1017900000,
@@ -1416,7 +1437,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 4148568617,
       "closing_shares": 5611368617,
       "net_share_change": 1462800000,
@@ -1442,7 +1464,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 13255992187,
       "closing_shares": 15922992187,
       "net_share_change": 2667000000,
@@ -1468,7 +1491,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 3077217646,
       "closing_shares": 6951217646,
       "net_share_change": 3874000000,
@@ -1494,7 +1518,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 1559208794,
       "closing_shares": 1813608794,
       "net_share_change": 254400000,
@@ -1520,7 +1545,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 5384709496,
       "closing_shares": 6917709496,
       "net_share_change": 1533000000,
@@ -1547,7 +1573,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 3021437198,
       "closing_shares": 3732437198,
       "net_share_change": 711000000,
@@ -1573,7 +1600,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 2420621726,
       "closing_shares": 2412621726,
       "net_share_change": -8000000,
@@ -1599,7 +1627,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 2297434415,
       "closing_shares": 2134934415,
       "net_share_change": -162500000,
@@ -1625,7 +1654,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 5963013687,
       "closing_shares": 6245013687,
       "net_share_change": 282000000,
@@ -1652,7 +1682,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 22225987426,
       "closing_shares": 29980987426,
       "net_share_change": 7755000000,
@@ -1679,7 +1710,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 7093978099,
       "closing_shares": 10012978099,
       "net_share_change": 2919000000,
@@ -1706,7 +1738,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 29831668177,
       "closing_shares": 58238668177,
       "net_share_change": 28407000000,
@@ -1732,7 +1765,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 4331241293,
       "closing_shares": 6845241293,
       "net_share_change": 2514000000,
@@ -1759,7 +1793,8 @@
       "period": "2026Q3",
       "period_start": "2026-07-01",
       "period_end": "2026-09-30",
-      "published_at": null,
+      "published_at": "2026-10-27",
+      "date_basis": "报告送出日",
       "opening_shares": 18766628122,
       "closing_shares": 27103628122,
       "net_share_change": 8337000000,
@@ -1786,6 +1821,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 24830086664,
       "closing_shares": 17825086664,
       "net_share_change": -7005000000,
@@ -1812,6 +1848,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-20",
+      "date_basis": "公告日",
       "opening_shares": 2174086841,
       "closing_shares": 1838086841,
       "net_share_change": -336000000,
@@ -1838,6 +1875,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 8186123357,
       "closing_shares": 5924123357,
       "net_share_change": -2262000000,
@@ -1864,6 +1902,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 30057101746,
       "closing_shares": 21591101746,
       "net_share_change": -8466000000,
@@ -1890,6 +1929,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 3380161812,
       "closing_shares": 2840161812,
       "net_share_change": -540000000,
@@ -1916,6 +1956,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 20801090279,
       "closing_shares": 18938090279,
       "net_share_change": -1863000000,
@@ -1942,6 +1983,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 697252663,
       "closing_shares": 357252663,
       "net_share_change": -340000000,
@@ -1968,6 +2010,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 678162658,
       "closing_shares": 502162658,
       "net_share_change": -176000000,
@@ -1994,6 +2037,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 2276425606,
       "closing_shares": 1326425606,
       "net_share_change": -950000000,
@@ -2020,6 +2064,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 1816930702,
       "closing_shares": 940530702,
       "net_share_change": -876400000,
@@ -2090,6 +2135,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 19964916676,
       "closing_shares": 6939216676,
       "net_share_change": -13025700000,
@@ -2116,6 +2162,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 4173676765,
       "closing_shares": 2241676765,
       "net_share_change": -1932000000,
@@ -2142,6 +2189,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 13785785113,
       "closing_shares": 12230785113,
       "net_share_change": -1555000000,
@@ -2168,6 +2216,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-20",
+      "date_basis": "公告日",
       "opening_shares": 5617984929,
       "closing_shares": 3452184929,
       "net_share_change": -2165800000,
@@ -2194,6 +2243,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 3985872820,
       "closing_shares": 2999872820,
       "net_share_change": -986000000,
@@ -2248,6 +2298,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 1102106830,
       "closing_shares": 1087706830,
       "net_share_change": -14400000,
@@ -2274,6 +2325,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 5564557679,
       "closing_shares": 4470057679,
       "net_share_change": -1094500000,
@@ -2300,6 +2352,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 3281808035,
       "closing_shares": 920808035,
       "net_share_change": -2361000000,
@@ -2326,6 +2379,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 44828587690,
       "closing_shares": 18914887690,
       "net_share_change": -25913700000,
@@ -2353,6 +2407,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 31788203922,
       "closing_shares": 11644903922,
       "net_share_change": -20143300000,
@@ -2379,6 +2434,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 19437549828,
       "closing_shares": 7489149828,
       "net_share_change": -11948400000,
@@ -2405,6 +2461,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 9436568617,
       "closing_shares": 4148568617,
       "net_share_change": -5288000000,
@@ -2431,6 +2488,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 22435992187,
       "closing_shares": 13255992187,
       "net_share_change": -9180000000,
@@ -2457,6 +2515,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 7565217646,
       "closing_shares": 3077217646,
       "net_share_change": -4488000000,
@@ -2483,6 +2542,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 3227208794,
       "closing_shares": 1559208794,
       "net_share_change": -1668000000,
@@ -2509,6 +2569,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 6509709496,
       "closing_shares": 5384709496,
       "net_share_change": -1125000000,
@@ -2535,6 +2596,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 4182437198,
       "closing_shares": 3021437198,
       "net_share_change": -1161000000,
@@ -2561,6 +2623,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-20",
+      "date_basis": "公告日",
       "opening_shares": 2020621726,
       "closing_shares": 2420621726,
       "net_share_change": 400000000,
@@ -2587,6 +2650,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 3227434415,
       "closing_shares": 2297434415,
       "net_share_change": -930000000,
@@ -2613,6 +2677,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 7709013687,
       "closing_shares": 5963013687,
       "net_share_change": -1746000000,
@@ -2639,6 +2704,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 30919987426,
       "closing_shares": 22225987426,
       "net_share_change": -8694000000,
@@ -2666,6 +2732,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-20",
+      "date_basis": "公告日",
       "opening_shares": 9997978099,
       "closing_shares": 7093978099,
       "net_share_change": -2904000000,
@@ -2692,6 +2759,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 51788668177,
       "closing_shares": 29831668177,
       "net_share_change": -21957000000,
@@ -2718,6 +2786,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 6445241293,
       "closing_shares": 4331241293,
       "net_share_change": -2114000000,
@@ -2744,6 +2813,7 @@
       "period_start": "2026-04-01",
       "period_end": "2026-06-30",
       "published_at": "2026-07-21",
+      "date_basis": "公告日",
       "opening_shares": 29068628122,
       "closing_shares": 18766628122,
       "net_share_change": -10302000000,
@@ -2770,6 +2840,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 31286086664,
       "closing_shares": 24830086664,
       "net_share_change": -6456000000,
@@ -2796,6 +2867,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-21",
+      "date_basis": "公告日",
       "opening_shares": 2726086841,
       "closing_shares": 2174086841,
       "net_share_change": -552000000,
@@ -2822,6 +2894,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 8798123357,
       "closing_shares": 8186123357,
       "net_share_change": -612000000,
@@ -2848,6 +2921,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 38688101746,
       "closing_shares": 30057101746,
       "net_share_change": -8631000000,
@@ -2874,6 +2948,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 4238161812,
       "closing_shares": 3380161812,
       "net_share_change": -858000000,
@@ -2900,6 +2975,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 27875090279,
       "closing_shares": 20801090279,
       "net_share_change": -7074000000,
@@ -2926,6 +3002,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 4257252663,
       "closing_shares": 697252663,
       "net_share_change": -3560000000,
@@ -2952,6 +3029,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 484162658,
       "closing_shares": 678162658,
       "net_share_change": 194000000,
@@ -2978,6 +3056,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 15932425606,
       "closing_shares": 2276425606,
       "net_share_change": -13656000000,
@@ -3004,6 +3083,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 2045830702,
       "closing_shares": 1816930702,
       "net_share_change": -228900000,
@@ -3059,6 +3139,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 40818816676,
       "closing_shares": 19964916676,
       "net_share_change": -20853900000,
@@ -3085,6 +3166,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 5213676765,
       "closing_shares": 4173676765,
       "net_share_change": -1040000000,
@@ -3111,6 +3193,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 20140785113,
       "closing_shares": 13785785113,
       "net_share_change": -6355000000,
@@ -3137,6 +3220,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 7071484929,
       "closing_shares": 5617984929,
       "net_share_change": -1453500000,
@@ -3163,6 +3247,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 5165872820,
       "closing_shares": 3985872820,
       "net_share_change": -1180000000,
@@ -3217,6 +3302,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 1572806830,
       "closing_shares": 1102106830,
       "net_share_change": -470700000,
@@ -3243,6 +3329,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 5691057679,
       "closing_shares": 5564557679,
       "net_share_change": -126500000,
@@ -3269,6 +3356,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 3303808035,
       "closing_shares": 3281808035,
       "net_share_change": -22000000,
@@ -3295,6 +3383,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 88829587690,
       "closing_shares": 44828587690,
       "net_share_change": -44001000000,
@@ -3322,6 +3411,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 65934431663,
       "closing_shares": 31788203922,
       "net_share_change": -34146227741,
@@ -3348,6 +3438,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 47424849828,
       "closing_shares": 19437549828,
       "net_share_change": -27987300000,
@@ -3374,6 +3465,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 19064568617,
       "closing_shares": 9436568617,
       "net_share_change": -9628000000,
@@ -3400,6 +3492,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 35419992187,
       "closing_shares": 22435992187,
       "net_share_change": -12984000000,
@@ -3426,6 +3519,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 25651217646,
       "closing_shares": 7565217646,
       "net_share_change": -18086000000,
@@ -3452,6 +3546,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 4340008794,
       "closing_shares": 3227208794,
       "net_share_change": -1112800000,
@@ -3478,6 +3573,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 6155709496,
       "closing_shares": 6509709496,
       "net_share_change": 354000000,
@@ -3504,6 +3600,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 4290437198,
       "closing_shares": 4182437198,
       "net_share_change": -108000000,
@@ -3530,6 +3627,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 11484621726,
       "closing_shares": 2020621726,
       "net_share_change": -9464000000,
@@ -3556,6 +3654,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 3824934415,
       "closing_shares": 3227434415,
       "net_share_change": -597500000,
@@ -3582,6 +3681,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 11498013687,
       "closing_shares": 7709013687,
       "net_share_change": -3789000000,
@@ -3608,6 +3708,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 39229987426,
       "closing_shares": 30919987426,
       "net_share_change": -8310000000,
@@ -3635,6 +3736,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 18175978099,
       "closing_shares": 9997978099,
       "net_share_change": -8178000000,
@@ -3661,6 +3763,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 53710168177,
       "closing_shares": 51788668177,
       "net_share_change": -1921500000,
@@ -3687,6 +3790,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 8235241293,
       "closing_shares": 6445241293,
       "net_share_change": -1790000000,
@@ -3713,6 +3817,7 @@
       "period_start": "2026-01-01",
       "period_end": "2026-03-31",
       "published_at": "2026-04-22",
+      "date_basis": "公告日",
       "opening_shares": 51511628122,
       "closing_shares": 29068628122,
       "net_share_change": -22443000000,
@@ -3735,6 +3840,229 @@
   ],
   "consideration": [
     {
+      "code": "159338",
+      "name": "中证A500ETF国泰",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 16806811207.06,
+      "redemption_yuan": -33848033912.43,
+      "net_change_yuan": -17041222705.37,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828737067_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "国泰中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159339",
+      "name": "A500ETF银华",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 1153591598.37,
+      "redemption_yuan": -2279013179.13,
+      "net_change_yuan": -1125421580.76,
+      "published_at": "2026-08-29",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608291828680941_1.pdf",
+          "pages": [
+            17
+          ],
+          "title": "银华中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159351",
+      "name": "A500ETF嘉实",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 5375110678.75,
+      "redemption_yuan": -9017822699.15,
+      "net_change_yuan": -3642712020.4,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828738385_1.pdf",
+          "pages": [
+            15,
+            16
+          ],
+          "title": "嘉实中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159352",
+      "name": "A500ETF南方",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 16343292769.96,
+      "redemption_yuan": -38507747224.65,
+      "net_change_yuan": -22164454454.69,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828738738_1.pdf",
+          "pages": [
+            16,
+            17
+          ],
+          "title": "南方中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159353",
+      "name": "中证A500ETF景顺",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 1217320401.93,
+      "redemption_yuan": -3017560565.48,
+      "net_change_yuan": -1800240163.55,
+      "published_at": "2026-08-28",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608271828554776_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "景顺长城中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159361",
+      "name": "A500ETF易方达",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 11997849769.69,
+      "redemption_yuan": -23336168385.24,
+      "net_change_yuan": -11338318615.55,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828738413_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "易方达中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159629",
+      "name": "中证1000ETF富国",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 8026119236.96,
+      "redemption_yuan": -21356275000.9,
+      "net_change_yuan": -13330155763.94,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828737155_1.pdf",
+          "pages": [
+            17
+          ],
+          "title": "富国中证1000交易型开放式指数证券投资基金二0二六年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159633",
+      "name": "中证1000ETF易方达",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 10796878664.89,
+      "redemption_yuan": -10847928271.63,
+      "net_change_yuan": -51049606.74,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828738417_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "易方达中证1000交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159845",
+      "name": "中证1000ETF华夏",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 52810852881.13,
+      "redemption_yuan": -103127230273.69,
+      "net_change_yuan": -50316377392.56,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828738585_1.pdf",
+          "pages": [
+            20,
+            21
+          ],
+          "title": "华夏中证1000交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159901",
+      "name": "深证100ETF易方达",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 11170573993.53,
+      "redemption_yuan": -15450527102.21,
+      "net_change_yuan": -4279953108.68,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828738349_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "易方达深证100交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
       "code": "159915",
       "name": "创业板ETF易方达",
       "period": "2026H1",
@@ -3744,6 +4072,7 @@
       "redemption_yuan": -331423351589.99,
       "net_change_yuan": -71183385880.99,
       "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
       "verification": "primary_report",
       "sources": [
         {
@@ -3757,6 +4086,119 @@
       ]
     },
     {
+      "code": "159919",
+      "name": "沪深300ETF嘉实",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 13982336153.62,
+      "redemption_yuan": -183604112550.22,
+      "net_change_yuan": -169621776396.6,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828737312_1.pdf",
+          "pages": [
+            14,
+            15
+          ],
+          "title": "嘉实沪深300交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159922",
+      "name": "中证500ETF嘉实",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 25502456260.09,
+      "redemption_yuan": -35596348158.66,
+      "net_change_yuan": -10093891898.57,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828738306_1.pdf",
+          "pages": [
+            14,
+            15
+          ],
+          "title": "嘉实中证500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159949",
+      "name": "创业板50ETF华安",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 98278789818.01,
+      "redemption_yuan": -110806765757.76,
+      "net_change_yuan": -12527975939.75,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828737103_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "华安创业板50交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159952",
+      "name": "创业板ETF广发",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 17975067501.52,
+      "redemption_yuan": -25868939115.2,
+      "net_change_yuan": -7893871613.68,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828737899_1.pdf",
+          "pages": [
+            17
+          ],
+          "title": "广发创业板交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "159977",
+      "name": "创业板ETF天弘",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 8962008301.53,
+      "redemption_yuan": -12950944494.95,
+      "net_change_yuan": -3988936193.42,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828737883_1.pdf",
+          "pages": [
+            17,
+            18
+          ],
+          "title": "天弘创业板交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
       "code": "510050",
       "name": "上证50ETF华夏",
       "period": "2026H1",
@@ -3766,15 +4208,467 @@
       "redemption_yuan": -225580607032.44,
       "net_change_yuan": -156638198344.01,
       "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
       "verification": "primary_report",
       "sources": [
         {
           "url": "https://www.chinaamc.com.cn/upload/resources/file/2026/08/31/6986d7fe7403476986686b75f048986d.pdf",
           "pages": [
-            18,
             19
           ],
           "title": "上证50交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "510100",
+      "name": "上证50ETF易方达",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 9412965455.91,
+      "redemption_yuan": -10857413299.14,
+      "net_change_yuan": -1444447843.23,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828743047_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "易方达上证50交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "510180",
+      "name": "上证180ETF华安",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 1358397795.76,
+      "redemption_yuan": -6397869192.26,
+      "net_change_yuan": -5039471396.5,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828741691_1.pdf",
+          "pages": [
+            16,
+            17
+          ],
+          "title": "上证180交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "510230",
+      "name": "金融ETF国泰",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 1094805400.64,
+      "redemption_yuan": -4085852027.53,
+      "net_change_yuan": -2991046626.89,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828741622_1.pdf",
+          "pages": [
+            17
+          ],
+          "title": "上证180金融交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 57588418437.63,
+      "redemption_yuan": -394206868502.23,
+      "net_change_yuan": -336618450064.6,
+      "published_at": "2026-08-29",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://www.sse.com.cn/",
+          "pages": [
+            15,
+            16
+          ],
+          "title": "华泰柏瑞沪深300交易型开放式指数证券投资基金2026年中期报告",
+          "link_mode": "homepage_search"
+        }
+      ]
+    },
+    {
+      "code": "510310",
+      "name": "沪深300ETF易方达",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 15845872933.02,
+      "redemption_yuan": -268760020566.38,
+      "net_change_yuan": -252914147633.36,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828743058_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "易方达沪深300交易型开放式指数发起式证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "510330",
+      "name": "沪深300ETF华夏",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 10106434061.96,
+      "redemption_yuan": -209449152928.09,
+      "net_change_yuan": -199342718866.13,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828742580_1.pdf",
+          "pages": [
+            20,
+            21
+          ],
+          "title": "华夏沪深300交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 111375065663.96,
+      "redemption_yuan": -239021317676.42,
+      "net_change_yuan": -127646252012.46,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828743003_1.pdf",
+          "pages": [
+            16
+          ],
+          "title": "中证500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "512050",
+      "name": "A500ETF华夏",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 24992839192.59,
+      "redemption_yuan": -52414762386.72,
+      "net_change_yuan": -27421923194.13,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828742260_1.pdf",
+          "pages": [
+            20,
+            21
+          ],
+          "title": "华夏中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "512100",
+      "name": "中证1000ETF南方",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 76002913858.52,
+      "redemption_yuan": -151992278359.96,
+      "net_change_yuan": -75989364501.44,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828742444_1.pdf",
+          "pages": [
+            15
+          ],
+          "title": "南方中证1000交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "512500",
+      "name": "中证500ETF华夏",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 8111461252.29,
+      "redemption_yuan": -21314953100.15,
+      "net_change_yuan": -13203491847.86,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828742416_1.pdf",
+          "pages": [
+            19,
+            20
+          ],
+          "title": "华夏中证500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "515330",
+      "name": "沪深300ETF天弘",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 1497516637.22,
+      "redemption_yuan": -2632914017.91,
+      "net_change_yuan": -1135397380.69,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828741637_1.pdf",
+          "pages": [
+            16,
+            17
+          ],
+          "title": "天弘沪深300交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "515800",
+      "name": "中证800ETF汇添富",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 2087754652.35,
+      "redemption_yuan": -3802647130.77,
+      "net_change_yuan": -1714892478.42,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828741526_1.pdf",
+          "pages": [
+            29
+          ],
+          "title": "添富中证800ETF2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "560010",
+      "name": "中证1000ETF广发",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 22023880358.6,
+      "redemption_yuan": -53020317502.86,
+      "net_change_yuan": -30996437144.26,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828743216_1.pdf",
+          "pages": [
+            17
+          ],
+          "title": "广发中证1000交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "560050",
+      "name": "中国A50ETF汇添富",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 1516183099.01,
+      "redemption_yuan": -3186987755.28,
+      "net_change_yuan": -1670804656.27,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828741823_1.pdf",
+          "pages": [
+            31,
+            32
+          ],
+          "title": "汇添富MSCI中国A50互联互通ETF2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "563220",
+      "name": "A500ETF富国",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 3946091809,
+      "redemption_yuan": -11148917998.35,
+      "net_change_yuan": -7202826189.35,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828743162_1.pdf",
+          "pages": [
+            18
+          ],
+          "title": "富国中证A500交易型开放式指数证券投资基金二0二六年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "563360",
+      "name": "A500ETF华泰柏瑞",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 22416745883.1,
+      "redemption_yuan": -44996233707.63,
+      "net_change_yuan": -22579487824.53,
+      "published_at": "2026-08-29",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://www.sse.com.cn/",
+          "pages": [
+            15,
+            16
+          ],
+          "title": "华泰柏瑞中证A500交易型开放式指数证券投资基金2026年中期报告",
+          "link_mode": "homepage_search"
+        }
+      ]
+    },
+    {
+      "code": "563800",
+      "name": "A500ETF广发",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 2490154840.75,
+      "redemption_yuan": -16347459970.09,
+      "net_change_yuan": -13857305129.34,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828743140_1.pdf",
+          "pages": [
+            19
+          ],
+          "title": "广发中证A500交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "588000",
+      "name": "科创50ETF华夏",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 252794963235.98,
+      "redemption_yuan": -294959807483.32,
+      "net_change_yuan": -42164844247.34,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828742576_1.pdf",
+          "pages": [
+            19
+          ],
+          "title": "华夏上证科创板50成份交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "588050",
+      "name": "科创50ETF工银",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 17561346882.28,
+      "redemption_yuan": -24126325346.5,
+      "net_change_yuan": -6564978464.22,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828742335_1.pdf",
+          "pages": [
+            16,
+            17
+          ],
+          "title": "工银瑞信上证科创板50成份交易型开放式指数证券投资基金2026年中期报告"
+        }
+      ]
+    },
+    {
+      "code": "588080",
+      "name": "科创50ETF易方达",
+      "period": "2026H1",
+      "period_start": "2026-01-01",
+      "period_end": "2026-06-30",
+      "subscription_yuan": 82881741213.14,
+      "redemption_yuan": -134615192410.96,
+      "net_change_yuan": -51733451197.82,
+      "published_at": "2026-08-31",
+      "date_basis": "报告首页送出日期",
+      "verification": "primary_report",
+      "sources": [
+        {
+          "url": "https://pdf.dfcfw.com/pdf/H2_AN202608301828743177_1.pdf",
+          "pages": [
+            17,
+            18
+          ],
+          "title": "易方达上证科创板50成份交易型开放式指数证券投资基金2026年中期报告"
         }
       ]
     }
@@ -3785,5 +4679,5 @@
     "share_ready": true
   },
   "method": "报告全部基金份额。季度净变化＝期末－期初；单位为份，不是人民币。期内申购、赎回仅在已核原文或明确派生时提供。",
-  "update_status": "逐份核对法定报告后更新；自动发现和复核尚未实现。"
+  "update_status": "本版已逐份校验法定报告；后续季报的无人值守发布尚未启用。"
 }

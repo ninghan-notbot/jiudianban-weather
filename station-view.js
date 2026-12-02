@@ -10,7 +10,12 @@
     ? 'https://jiudianban-weather-test.jiudianban-market-weather.workers.dev/api/v1/events'
     : 'api/v1/events';
   const source = new URLSearchParams(location.search).get('utm_source');
-  const channel = source === 'wechat' || /MicroMessenger/i.test(navigator.userAgent)
+  let acceptance = false;
+  try {
+    if (source === 'acceptance') sessionStorage.setItem('jdb-qa', '1');
+    acceptance = sessionStorage.getItem('jdb-qa') === '1';
+  } catch {}
+  const channel = acceptance ? 'qa' : source === 'wechat' || /MicroMessenger/i.test(navigator.userAgent)
     ? 'wechat' : source === 'x' ? 'x' : document.referrer ? 'other' : 'direct';
   const record = kind => {
     fetch(endpoint, {method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer',

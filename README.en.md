@@ -4,7 +4,7 @@ A free, independent, noncommercial observatory for mainland Chinese ETFs, design
 
 [Open the observatory](https://ninghan-notbot.github.io/jiudianban-weather/) · [Read quarterly share changes](https://ninghan-notbot.github.io/jiudianban-weather/disclosures.html) · [中文](README.md)
 
-Browse 37 ETFs and 12 overlapping index baskets. The September 2026 quarter includes 37 verified funds, including 34 of the 34 core holdings. All 37 funds have three quarters of reconciled history, backed by 111 filings and 74 matching quarter boundaries. The quarter gives fund units, including applicable off-exchange units. For two ETFs the interim financial statements also show six-month subscription and redemption consideration in yuan, including applicable in-kind securities. A daily yuan flow estimate requires different evidence. Each observation identifies the report period, source and physical PDF page.
+Browse 37 ETFs and 12 overlapping index baskets. The September 2026 quarter includes 37 verified funds, including 34 of the 34 core holdings. All 37 funds have three quarters of reconciled history, backed by 111 filings and 74 matching quarter boundaries. The quarter gives fund units, including applicable off-exchange units. Interim financial statements for 37 ETFs also show six-month subscription and redemption consideration in yuan, including applicable in-kind securities. A daily yuan flow estimate requires different evidence. Each observation identifies the report period, source and physical PDF page.
 
 ![Desktop screenshot](desktop.jpg)
 
