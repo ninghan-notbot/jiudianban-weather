@@ -1,0 +1,455 @@
+{
+  "version": "1.0",
+  "directory_verified_at": "2026-12-02",
+  "funds": [
+    {
+      "code": "510300",
+      "name": "沪深300ETF华泰柏瑞",
+      "exchange": "SSE",
+      "basket": "沪深300",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510300/"
+    },
+    {
+      "code": "510310",
+      "name": "沪深300ETF易方达",
+      "exchange": "SSE",
+      "basket": "沪深300",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510310/"
+    },
+    {
+      "code": "510330",
+      "name": "沪深300ETF华夏",
+      "exchange": "SSE",
+      "basket": "沪深300",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510330/"
+    },
+    {
+      "code": "159919",
+      "name": "沪深300ETF嘉实",
+      "exchange": "SZSE",
+      "basket": "沪深300",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159919/"
+    },
+    {
+      "code": "515330",
+      "name": "沪深300ETF天弘",
+      "exchange": "SSE",
+      "basket": "沪深300",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-515330/"
+    },
+    {
+      "code": "510050",
+      "name": "上证50ETF华夏",
+      "exchange": "SSE",
+      "basket": "上证50",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510050/"
+    },
+    {
+      "code": "510100",
+      "name": "上证50ETF易方达",
+      "exchange": "SSE",
+      "basket": "上证50",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510100/"
+    },
+    {
+      "code": "512100",
+      "name": "中证1000ETF南方",
+      "exchange": "SSE",
+      "basket": "中证1000",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-512100/"
+    },
+    {
+      "code": "159845",
+      "name": "中证1000ETF华夏",
+      "exchange": "SZSE",
+      "basket": "中证1000",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159845/"
+    },
+    {
+      "code": "560010",
+      "name": "中证1000ETF广发",
+      "exchange": "SSE",
+      "basket": "中证1000",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-560010/"
+    },
+    {
+      "code": "159629",
+      "name": "中证1000ETF富国",
+      "exchange": "SZSE",
+      "basket": "中证1000",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159629/"
+    },
+    {
+      "code": "159633",
+      "name": "中证1000ETF易方达",
+      "exchange": "SZSE",
+      "basket": "中证1000",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159633/"
+    },
+    {
+      "code": "588080",
+      "name": "科创50ETF易方达",
+      "exchange": "SSE",
+      "basket": "科创50",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-588080/"
+    },
+    {
+      "code": "588050",
+      "name": "科创50ETF工银",
+      "exchange": "SSE",
+      "basket": "科创50",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-588050/"
+    },
+    {
+      "code": "588000",
+      "name": "科创50ETF华夏",
+      "exchange": "SSE",
+      "basket": "科创50",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-588000/"
+    },
+    {
+      "code": "159915",
+      "name": "创业板ETF易方达",
+      "exchange": "SZSE",
+      "basket": "创业板",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159915/"
+    },
+    {
+      "code": "159952",
+      "name": "创业板ETF广发",
+      "exchange": "SZSE",
+      "basket": "创业板",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159952/"
+    },
+    {
+      "code": "159977",
+      "name": "创业板ETF天弘",
+      "exchange": "SZSE",
+      "basket": "创业板",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159977/"
+    },
+    {
+      "code": "510500",
+      "name": "中证500ETF南方",
+      "exchange": "SSE",
+      "basket": "中证500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510500/"
+    },
+    {
+      "code": "159922",
+      "name": "中证500ETF嘉实",
+      "exchange": "SZSE",
+      "basket": "中证500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159922/"
+    },
+    {
+      "code": "512500",
+      "name": "中证500ETF华夏",
+      "exchange": "SSE",
+      "basket": "中证500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-512500/"
+    },
+    {
+      "code": "510180",
+      "name": "上证180ETF华安",
+      "exchange": "SSE",
+      "basket": "上证180",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510180/"
+    },
+    {
+      "code": "510230",
+      "name": "金融ETF国泰",
+      "exchange": "SSE",
+      "basket": "金融",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-510230/"
+    },
+    {
+      "code": "515800",
+      "name": "中证800ETF汇添富",
+      "exchange": "SSE",
+      "basket": "中证800",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-515800/"
+    },
+    {
+      "code": "159901",
+      "name": "深证100ETF易方达",
+      "exchange": "SZSE",
+      "basket": "深证100",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159901/"
+    },
+    {
+      "code": "159338",
+      "name": "中证A500ETF国泰",
+      "exchange": "SZSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159338/"
+    },
+    {
+      "code": "159351",
+      "name": "A500ETF嘉实",
+      "exchange": "SZSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159351/"
+    },
+    {
+      "code": "159352",
+      "name": "A500ETF南方",
+      "exchange": "SZSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159352/"
+    },
+    {
+      "code": "159361",
+      "name": "A500ETF易方达",
+      "exchange": "SZSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159361/"
+    },
+    {
+      "code": "512050",
+      "name": "A500ETF华夏",
+      "exchange": "SSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-512050/"
+    },
+    {
+      "code": "563220",
+      "name": "A500ETF富国",
+      "exchange": "SSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-563220/"
+    },
+    {
+      "code": "563360",
+      "name": "A500ETF华泰柏瑞",
+      "exchange": "SSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-563360/"
+    },
+    {
+      "code": "563800",
+      "name": "A500ETF广发",
+      "exchange": "SSE",
+      "basket": "中证A500",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-563800/"
+    },
+    {
+      "code": "560050",
+      "name": "中国A50ETF汇添富",
+      "exchange": "SSE",
+      "basket": "MSCI中国A50",
+      "core": true,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SSE-560050/"
+    },
+    {
+      "code": "159339",
+      "name": "A500ETF银华",
+      "exchange": "SZSE",
+      "basket": "扩展观察",
+      "core": false,
+      "watch": true,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159339/"
+    },
+    {
+      "code": "159949",
+      "name": "创业板50ETF华安",
+      "exchange": "SZSE",
+      "basket": "扩展观察",
+      "core": false,
+      "watch": false,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159949/"
+    },
+    {
+      "code": "159353",
+      "name": "中证A500ETF景顺",
+      "exchange": "SZSE",
+      "basket": "扩展观察",
+      "core": false,
+      "watch": false,
+      "tradingview_url": "https://www.tradingview.com/symbols/SZSE-159353/"
+    }
+  ],
+  "baskets": [
+    {
+      "name": "沪深300",
+      "codes": [
+        "510300",
+        "510310",
+        "510330",
+        "159919",
+        "515330"
+      ]
+    },
+    {
+      "name": "上证50",
+      "codes": [
+        "510050",
+        "510100"
+      ]
+    },
+    {
+      "name": "中证1000",
+      "codes": [
+        "512100",
+        "159845",
+        "560010",
+        "159629",
+        "159633"
+      ]
+    },
+    {
+      "name": "科创50",
+      "codes": [
+        "588080",
+        "588050",
+        "588000"
+      ]
+    },
+    {
+      "name": "创业板",
+      "codes": [
+        "159915",
+        "159952",
+        "159977"
+      ]
+    },
+    {
+      "name": "中证500",
+      "codes": [
+        "510500",
+        "159922",
+        "512500"
+      ]
+    },
+    {
+      "name": "上证180",
+      "codes": [
+        "510180"
+      ]
+    },
+    {
+      "name": "金融",
+      "codes": [
+        "510230"
+      ]
+    },
+    {
+      "name": "中证800",
+      "codes": [
+        "515800"
+      ]
+    },
+    {
+      "name": "深证100",
+      "codes": [
+        "159901"
+      ]
+    },
+    {
+      "name": "中证A500",
+      "codes": [
+        "159338",
+        "159351",
+        "159352",
+        "159361",
+        "512050",
+        "563220",
+        "563360",
+        "563800"
+      ]
+    },
+    {
+      "name": "MSCI中国A50",
+      "codes": [
+        "560050"
+      ]
+    }
+  ],
+  "notices": [
+    {
+      "code": "159919",
+      "title": "嘉实沪深300ETF · 管理人公告列表",
+      "url": "https://www.jsfund.cn/main/fund/159919/fundAnn.shtml",
+      "kind": "manager_notice_index",
+      "note": "跳转基金管理人原站；公告发布日期、报告期与份额口径以原文为准。"
+    }
+  ],
+  "widget_evidence": {
+    "checked_at": "2026-12-02",
+    "price": "verified-sample",
+    "price_verified_codes": [
+      "510300",
+      "159915"
+    ],
+    "price_data_level": "EOD",
+    "financials": "no-etf-flow-or-shares-verified",
+    "note": "原厂免费组件本机Chrome实屏；510300和159915日终价格K线可见。financials的流通股字段为空，未见ETF资金流切换；不作为ETF份额模块。其他35只与中国大陆/微信网络未逐项实测。"
+  }
+}

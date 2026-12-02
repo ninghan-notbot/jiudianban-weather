@@ -1,24 +1,15 @@
 # Jiudianban Market Weather
 
-**Markets have temperatures. Capital has directions.**  
-A Strategy Lab Project · Chinese brand: 韭点半气象站
+A free, independent, noncommercial observatory for mainland Chinese ETFs, designed and built by NH. The Chinese name plays on the 9:30 a.m. opening bell.
 
-The name is a playful reference to the 9:30 a.m. opening of China's A-share market and retail investors' self-deprecating market culture.
+[Open the observatory](https://ninghan-notbot.github.io/jiudianban-weather/) · [Read quarterly share changes](https://ninghan-notbot.github.io/jiudianban-weather/disclosures.html) · [中文](README.md)
 
-This is an early, partial release. It is **not a completed reproduction of all 24 reference features**. Data awaiting public-display permission is withheld; missing observations are never replaced with simulated market data.
+Browse 37 ETFs and 12 overlapping index baskets. The September 2026 quarter includes 37 verified funds, including 34 of the 34 core holdings. Selected funds have three quarters of reconciled history. The quarter gives fund units, including applicable off-exchange units. For two ETFs the interim financial statements also show six-month subscription and redemption consideration in yuan, including applicable in-kind securities. A daily yuan flow estimate requires different evidence. Each observation identifies the report period, source and physical PDF page.
 
-The original responsive interface organizes market observation into daily weather, capital flows, volume alerts, and historical weather. The limited public experience uses indicative XAUS gold observations and clearly labelled historical reference data, which may include a futures fallback. It does not represent guaranteed executable spot prices.
+![Desktop screenshot](desktop.jpg)
 
-The isolated research environment handles 37 distinct ETFs and a 34-fund core basket. Calculation work covers share changes, estimated subscriptions/redemptions, overlap-safe aggregation, incremental-position cost, moving averages and volume anomalies. Research readiness is distinct from public acceptance.
+The statutory disclosures are readable without JavaScript. Visitors may opt into native TradingView price and volume charts, download a dated share card and enable aggregate traffic measurement. [Mobile screenshot](mobile.jpg) · [Share card](share-card.png)
 
-[Public test URL](https://jiudianban-weather.weshopusa828.chatgpt.site/) — publication is being completed; production reachability is not yet verified.
+GitHub Pages serves the public client. A separate Cloudflare Worker and D1 database handle private archiving and optional aggregate counts. The first verified cloud-scheduled archive covered 16 Shenzhen funds for 1 December 2026. Full-pool daily coverage and broad consumer release remain outstanding. [Release status](RELEASE_STATUS.md) · [Sources](DATA_SOURCES.md)
 
-![Actual local public candidate](desktop.jpg)
-
-See [release status](RELEASE_STATUS.md), [data sources](DATA_SOURCES.md), and [changelog](CHANGELOG.md). Public screenshots must correspond to the actual public build.
-
-Built with original HTML, CSS, JavaScript and SVG, a small Worker runtime, independent storage, and versioned JSON contracts. Private collection and calculation code remains separate. No existing Strategy Lab production system is modified.
-
-This repository is a product showcase, not an open-source release of the complete implementation. No open-source license is granted. Third-party data and marks remain subject to their owners' rights. No credentials, private strategies, research datasets or production configuration belong here.
-
-For observation and research only. No investment advice, official affiliation, inside information, or return guarantee.
+Original assets and research code retain their existing rights. Third-party components keep their own licenses. This site offers market observation for informational purposes.
