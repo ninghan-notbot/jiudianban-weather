@@ -12,7 +12,7 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 2
     steps:
-      - name: Verify public quarterly coverage and check the independent archive status
+      - name: Verify public quarterly holdings and archive continuity on the published site
         shell: bash
         run: |
           python3 - <<'PY'
@@ -25,10 +25,10 @@ jobs:
           assert 1 <= coverage <= 37
           with urlopen(base + 'disclosures.html', timeout=20) as response:
               assert '159915' in response.read().decode('utf-8')
-          with urlopen('https://jiudianban-weather-test.jiudianban-market-weather.workers.dev/api/v1/collection-status', timeout=20) as response:
-              run = json.load(response)
-          assert run['public_data_access'] is False
-          assert run['markets']['szse']['last_verified_archive']['coverage'] == 16
+          quarters = data['coverage']['history']['by_period']
+          assert len(quarters) >= 3 and all(q['verified'] == 37 for q in quarters[-3:])
+          assert len({(r['code'], r['period']) for r in data['periods']}) == len(data['periods'])
+          assert len(data['coverage']['history_complete_codes']) == 37
           print('Public quarter:', data['latest_period'], 'verified funds:', coverage)
-          print('Last SZ archive date:', run['markets']['szse']['last_verified_archive']['source_date'])
+          print('Published periods:', len(quarters), 'reconciled observations:', len(data['periods']))
           PY
