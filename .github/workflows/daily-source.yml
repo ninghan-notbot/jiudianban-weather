@@ -1,97 +1,57 @@
-name: Update the daily ETF observatory
+name: Authorized single-file history cleanup
 on:
   workflow_dispatch:
-  schedule:
-    - cron: '45 0 * * 1-5'
-    - cron: '55 4 * * 1-5'
-    - cron: '5 14 * * 1-5'
-    - cron: '40,55 1 * * 1-5'
-    - cron: '10,25,40,55 2,5,6 * * 1-5'
-    - cron: '10,25 3 * * 1-5'
-    - cron: '0 7 * * 1-5'
 permissions:
-  actions: read
   contents: write
-  pages: write
+  actions: read
 concurrency:
   group: official-daily-source
   cancel-in-progress: false
 jobs:
-  refresh:
+  cleanup:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@v4
-      - name: Collect official facts through the existing private validator
+        with:
+          ref: main
+          fetch-depth: 0
+      - name: Redact only the specifically authorized historical data path
         env:
-          DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
-          GH_TOKEN: ${{ github.token }}
-          JDB_SCHEDULE: ${{ github.event.schedule }}
-        run: python3 scripts/refresh_official.py
-      - name: Publish bounded fund disclosures and original observations
-        env:
-          GH_TOKEN: ${{ github.token }}
-          REPOSITORY: ${{ github.repository }}
+          FILTER_BRANCH_SQUELCH_WARNING: '1'
         shell: bash
         run: |
-          git add -- daily-data.v1.json observations-data.v1.json share-history.v1.json month-end.v1.json natural-run.v1.json
-          export JDB_CONTENT_CHANGED=0
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update verified fund disclosures and observation evidence'
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' pull --rebase origin main
-            git push origin HEAD:main
-            export JDB_CONTENT_CHANGED=1
-          fi
-          python3 - <<'PYPAGES'
-          import json,os,time,hashlib
-          from datetime import datetime,timezone
+          python3 - <<'PYCLEAN'
           from pathlib import Path
-          from urllib.request import Request,urlopen
-          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}
-          if os.environ.get('JDB_CONTENT_CHANGED')=='1':
-              base='https://api.github.com/repos/'+os.environ['REPOSITORY']+'/pages/builds'
-              with urlopen(Request(base,headers=headers,data=b'{}',method='POST'),timeout=25) as response:
-                  result=json.load(response);print('Pages rebuild requested',response.status,result.get('status'))
-          receipt=json.loads(Path('run-receipt.json').read_text())
-          expected=dict(receipt['expected_public_hashes'])
-          files={'daily-data.v1.json','observations-data.v1.json','share-history.v1.json','month-end.v1.json'}
-          assert set(expected)==files
-          expected['natural-run.v1.json']=hashlib.sha256(Path('natural-run.v1.json').read_bytes()).hexdigest()
-          verified={}
-          public='https://ninghan-notbot.github.io/jiudianban-weather/'
-          for attempt in range(24):
-              for file in sorted(set(expected)-set(verified)):
-                  try:
-                      with urlopen(public+file,timeout=15) as response:
-                          actual=hashlib.sha256(response.read()).hexdigest()
-                      if actual==expected[file]:verified[file]=actual
-                  except (OSError,TimeoutError) as exc:print('Waiting for canonical file',file,type(exc).__name__)
-              if verified==expected:
-                  receipt['publication_verified_at']=datetime.now(timezone.utc).isoformat();receipt['actual_public_hashes']=verified
-                  receipt['actual_public_sha256']=verified['daily-data.v1.json']
-                  Path('run-receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
-                  ledger_path=Path('natural-run.v1.json');ledger=json.loads(ledger_path.read_bytes())
-                  for item in ledger.get('runs',[]):
-                      if (item.get('run_id'),item.get('run_attempt'))==(receipt.get('run_id'),receipt.get('run_attempt')) and item.get('expected_public_hashes')==receipt['expected_public_hashes']:
-                          item['publication_verified_at']=receipt['publication_verified_at']
-                          item['actual_public_hashes']=verified
-                          ledger_path.write_text(json.dumps(ledger,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-                          break
-                  print('Canonical public data and ledger hashes verified',len(verified));break
-              if attempt<23:time.sleep(20)
-          else:raise RuntimeError('Unverified canonical files: '+','.join(sorted(set(expected)-set(verified))))
-          PYPAGES
-          git add -- natural-run.v1.json
-          if ! git diff --cached --quiet; then
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record canonical publication for the existing run attempt'
-            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' pull --rebase origin main
-            git push origin HEAD:main
-          fi
-      - name: Retain this actual run receipt
+          import subprocess,os,json,hashlib,datetime
+          assert os.environ['GITHUB_REPOSITORY']=='ninghan-notbot/jiudianban-weather'
+          def git(*args):return subprocess.check_output(['git',*args],text=True).strip()
+          assert git('branch','--show-current')=='main'
+          assert not git('tag','--list')
+          old=git('rev-parse','HEAD');tree=git('rev-parse','HEAD^{tree}')
+          source=Path('daily-data.v1.json');data=source.read_bytes();d=json.loads(data)
+          assert d['mode']=='public' and d['public_allowed'] is True and len(d['catalog'])==37
+          assert not any('close' in row for day in d['daily'] for row in day['rows'])
+          saved=Path(os.environ['RUNNER_TEMP'])/'approved-daily.json';saved.write_bytes(data)
+          before=git('rev-list','HEAD','--','daily-data.v1.json').splitlines()
+          subprocess.run(['git','filter-branch','--force','--index-filter','git rm -q --cached --ignore-unmatch -- daily-data.v1.json','--prune-empty','--','--all'],check=True)
+          source.write_bytes(saved.read_bytes());git('add','--','daily-data.v1.json')
+          git('-c','user.name=github-actions[bot]','-c','user.email=41898282+github-actions[bot]@users.noreply.github.com','commit','-m','Restore approved public daily disclosure projection after authorized history cleanup')
+          new=git('rev-parse','HEAD');assert git('rev-parse','HEAD^{tree}')==tree
+          after=git('rev-list','HEAD','--','daily-data.v1.json').splitlines();assert len(after)==1
+          assert source.read_bytes()==data
+          # Only the exact main ref is published; backup/original refs stay local.
+          subprocess.run(['git','push','--force-with-lease=refs/heads/main:'+old,'origin','HEAD:refs/heads/main'],check=True)
+          record={'verified_utc':datetime.datetime.now(datetime.timezone.utc).isoformat(),'repository':os.environ['GITHUB_REPOSITORY'],'only_redacted_path':'daily-data.v1.json','old_head':old,'new_head':new,'tree_identical':True,'before_versions':len(before),'retained_versions':1,'current_data_sha256':hashlib.sha256(data).hexdigest(),'old_cached_SHA_removed':'UNVERIFIED'}
+          Path('history-cleanup-receipt.json').write_text(json.dumps(record,indent=2))
+          with open(os.environ['GITHUB_STEP_SUMMARY'],'w') as report:report.write('```json\n'+json.dumps(record,indent=2)+'\n```')
+          print(json.dumps(record))
+          PYCLEAN
+      - name: Retain path-only cleanup evidence
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-observation-run-${{ github.run_id }}-${{ github.run_attempt }}
-          path: run-receipt.json
+          name: authorized-file-history-${{ github.run_id }}
+          path: history-cleanup-receipt.json
           if-no-files-found: warn
           retention-days: 30
