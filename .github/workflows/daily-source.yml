@@ -1,33 +1,119 @@
-name: Check the official daily ETF source
+name: Update the daily ETF observatory
 on:
   workflow_dispatch:
-permissions: {}
+  schedule:
+    - cron: '45 0 * * 1-5'
+    - cron: '55 4 * * 1-5'
+    - cron: '5 14 * * 1-5'
+permissions:
+  contents: write
+  pages: write
 concurrency:
   group: official-daily-source
   cancel-in-progress: false
 jobs:
-  verify:
+  refresh:
     runs-on: ubuntu-latest
-    timeout-minutes: 3
+    timeout-minutes: 12
     steps:
-      - name: Request the published exchange table once with an ordinary client
+      - uses: actions/checkout@v4
+      - name: Collect official facts and request the private validated snapshot
+        env:
+          DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
         shell: bash
         run: |
-          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 40 --max-redirs 2 --referer 'https://www.sse.com.cn/' --output sse.json 'https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-01'
-          python3 - <<'PYCODE'
-          import json
-          from decimal import Decimal
-          from urllib.request import urlopen
-          with urlopen('https://ninghan-notbot.github.io/jiudianban-weather/etf-catalog.json',timeout=20) as r:
-              catalog=json.load(r)
-          with open('sse.json') as f:
-              data=json.load(f)
-          wanted={'510300','510310','510330','515330','510050','510100','512100','560010','588080','588050','588000','510500','512500','510180','510230','515800','512050','563220','563360','563800','560050'}
-          selected={row['SEC_CODE']:row for row in data['result'] if row['SEC_CODE'] in wanted}
-          assert set(selected)==wanted
-          assert all(row['STAT_DATE']=='2026-12-01' for row in selected.values())
-          shares=[Decimal(str(row['TOT_VOL']))*10000 for row in selected.values()]
-          assert all(v==v.to_integral_value() and v>=0 for v in shares)
-          print('Official SSE date: 2026-12-01; checked Shanghai pool: 21/21')
-          print('No private account data or credentials used.')
-          PYCODE
+          python3 - <<'PYDAILY'
+          """Move bounded official observations into the owner's existing private calculator."""
+          from datetime import datetime,timedelta,timezone
+          from pathlib import Path
+          from urllib.parse import urlencode,urlsplit
+          from tempfile import TemporaryDirectory
+          import hashlib,json,os,subprocess,time
+
+          worker='https://jiudianban-weather-test.jiudianban-market-weather.workers.dev'
+          secret=os.environ['DAILY_INGEST_SECRET']
+          if len(secret)<40:raise RuntimeError('The project sync secret is missing')
+          now=datetime.now(timezone.utc);local=now.astimezone(timezone(timedelta(hours=8)))
+          catalog=json.loads(Path('etf-catalog.json').read_text())['funds'];funds={f['code'] for f in catalog}
+          assert len(funds)==37
+          index_market={'000001':'sse','000300':'sse','000905':'sse','000852':'sse','000510':'sse','399001':'szse','399006':'szse'}
+          blocked=set();outcomes=[];received=0
+
+          def quote_url(market,code):
+              if market=='sse':return 'https://yunhq.sse.com.cn:32042/v1/sh1/dayk/'+code+'?'+urlencode({'select':'date,open,high,low,close,volume,amount','begin':-100,'end':-1})
+              return 'https://www.szse.cn/api/market/ssjjhq/getHistoryData?'+urlencode({'marketId':'1','code':code,'cycleType':'32'})
+
+          def request(url,dest,headers=None,body=None):
+              host=urlsplit(url).hostname
+              if host in blocked:return 0
+              args=['curl','--silent','--show-error','--location','--connect-timeout','12','--max-time','40','--max-redirs','1','--output',str(dest),'--write-out','%{http_code}']
+              if headers:args+=['--header','@'+str(headers)]
+              if body:args+=['--data-binary','@'+str(body)]
+              if host.endswith('sse.com.cn'):args+=['--referer','https://www.sse.com.cn/']
+              if host.endswith('szse.cn'):args+=['--referer','https://www.szse.cn/']
+              r=subprocess.run(args+[url],capture_output=True,text=True)
+              status=int(r.stdout[-3:]) if r.stdout[-3:].isdigit() else 0
+              if status in (401,403,429):blocked.add(host)
+              if r.returncode:print('Transport unavailable:',host,'exit',r.returncode)
+              return status
+
+          with TemporaryDirectory() as temp:
+              temp=Path(temp);headers=temp/'auth.headers';headers.write_text('Authorization: Bearer '+secret+'\n');headers.chmod(0o600)
+              def ingest(file,market,**query):
+                  content=file.read_bytes();h=hashlib.sha256(content).hexdigest()
+                  headers.write_text('Authorization: Bearer '+secret+'\nX-Source-SHA256: '+h+'\n');headers.chmod(0o600)
+                  status=request(worker+'/api/private/daily-ingest?'+urlencode({'market':market,**query}),temp/'reply.json',headers,file)
+                  if status not in (200,202):raise RuntimeError('Private validation refused '+market+' '+str(query)+' HTTP '+str(status))
+                  result=json.loads((temp/'reply.json').read_text());outcomes.append({'market':market,**query,'http':status,'state':result.get('state'),'coverage':result.get('coverage')})
+                  print('Verified',market,query,status,result.get('state'))
+              first=temp/'sse-000001.json';status=request(quote_url('sse','000001'),first)
+              if status!=200:raise RuntimeError('Official trading calendar unavailable HTTP '+str(status))
+              calendar_data=json.loads(first.read_text());assert calendar_data['code']=='000001'
+              last_dates=[str(row[0])[:4]+'-'+str(row[0])[4:6]+'-'+str(row[0])[6:8] for row in calendar_data['kline']]
+              eligible=[d for d in last_dates if d<local.date().isoformat() or (d==local.date().isoformat() and (local.hour,local.minute)>=(15,15))]
+              assert eligible and eligible==sorted(set(eligible))
+              ingest(first,'sse_prices',code='000001',lookback=100)
+              for day in eligible[-3:]:
+                  for market in ['sse','szse']:
+                      if market=='sse':url='https://query.sse.com.cn/commonQuery.do?'+urlencode({'isPagination':'true','pageHelp.pageSize':10000,'pageHelp.pageNo':1,'pageHelp.beginPage':1,'pageHelp.cacheSize':1,'pageHelp.endPage':1,'sqlId':'COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L','STAT_DATE':day})
+                      else:url='https://www.szse.cn/api/report/ShowReport?'+urlencode({'SHOWTYPE':'xlsx','CATALOGID':'scsj_fund_jjgm','TABKEY':'tab1','txtStart':day,'txtEnd':day,'jjlb':'ETF'})
+                      file=temp/(market+'-'+day);status=request(url,file)
+                      if status==200:ingest(file,market,date=day)
+                      else:outcomes.append({'market':market,'date':day,'http':status,'state':'source_unavailable'});print('Share source unavailable',market,day,status)
+                      time.sleep(1.3)
+              for code in sorted(funds|set(index_market)):
+                  if code=='000001':continue
+                  market=index_market.get(code) or ('szse' if code.startswith('15') else 'sse')
+                  file=temp/(market+'-'+code);status=request(quote_url(market,code),file)
+                  if status==200:ingest(file,market+'_prices',code=code,lookback=100)
+                  else:outcomes.append({'market':market+'_prices','code':code,'http':status,'state':'source_unavailable'});print('Price source unavailable',code,status)
+                  time.sleep(1.3)
+              headers.write_text('Authorization: Bearer '+secret+'\n');headers.chmod(0o600)
+              snapshot=temp/'snapshot.json';status=request(worker+'/api/private/daily-snapshot',snapshot,headers)
+              if status!=200:raise RuntimeError('No complete verified daily snapshot HTTP '+str(status))
+              data=json.loads(snapshot.read_text());assert data['schema_version']=='daily.v1' and data['mode']=='public'
+              assert len(data['catalog'])==37 and data['daily'] and len(data['daily'][-1]['rows'])==37
+              assert data['latest_data_date']>= '2026-12-01'
+              data['automation']={'runner':'GitHub Actions','attempted_at':datetime.now(timezone.utc).isoformat(),'observations':outcomes,'calendar_source':'official_sse_price:000001'}
+              destination=Path('daily-data.v1.json');tmp=destination.with_suffix('.json.tmp');tmp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');tmp.replace(destination)
+              print('Public snapshot ready',data['latest_data_date'],'days',len(data['daily']),'core estimate coverage',data['daily'][-1]['core_summary']['estimate_coverage'])
+          PYDAILY
+      - name: Publish the one validated daily data file
+        env:
+          GH_TOKEN: ${{ github.token }}
+          REPOSITORY: ${{ github.repository }}
+        shell: bash
+        run: |
+          git add -- daily-data.v1.json
+          if git diff --cached --quiet; then exit 0; fi
+          git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update verified daily ETF observations'
+          git push origin HEAD:main
+          python3 - <<'PYPAGES'
+          import json,os,time
+          from urllib.request import Request,urlopen
+          base='https://api.github.com/repos/'+os.environ['REPOSITORY']+'/pages/builds'
+          headers={'Authorization':'Bearer '+os.environ['GH_TOKEN'],'Accept':'application/vnd.github+json','X-GitHub-Api-Version':'2022-11-28'}
+          with urlopen(Request(base,headers=headers,data=b'{}',method='POST'),timeout=25) as response:
+              result=json.load(response)
+              print('Pages rebuild requested',response.status,result.get('status'))
+          PYPAGES
