@@ -58,11 +58,44 @@
   $('#index-chart').innerHTML=chart(rows,'close',{unit:'点',scale:1,overlay:'ma60'});
   $('#index-note').textContent=meta?`${meta.name} · ${meta.code}。${state.data.sources.find(s=>s.id===current?.source_id)?.name||'当前无同日可用来源'}；${rows.length?rows[0].date+' 至 '+rows.at(-1).date:'无历史'}。实线为实际收盘，虚线为连续60个真实交易日均值；缺值断开，MA60不足或跨缺口留空。这里是指数点位，不是ETF份额。`:'指数样本尚未取得，不从基金价格构造指数。';
  }
+ function freshnessMessages(data,now=Date.now()){
+  const stale=t=>Number.isFinite(t)&&now-t>96*60*60*1000,notes=[];
+  const latest=/^\d{4}-\d{2}-\d{2}$/.test(data.latest_data_date||'')?Date.parse(data.latest_data_date+'T15:00:00+08:00'):NaN;
+  if(stale(latest))notes.push('最新份额日期距今已超过4天，以下保留 '+data.latest_data_date+' 及此前的真实资料。');
+  const archived=Date.parse(data.source_snapshot_at||data.generated_at||'');
+  if(stale(archived))notes.push('距最近归档已超过4天，以下显示 '+data.latest_data_date+' 及此前日期资料。');
+  return notes;
+ }
+ function renderFreshness(){const notes=freshnessMessages(state.data);$('#freshness-note').hidden=!notes.length;$('#freshness-note').textContent=notes.join(' ');}
+ function costPoint(model,code,date){
+  if(code==='core')return model.points?.find(p=>p.date===date)||null;
+  const i=model.dates?.indexOf(date),values=model.funds?.find(f=>f.code===code)?.points?.[i];
+  if(!Array.isArray(values))return null;
+  return Object.fromEntries(model.fund_columns.map((key,n)=>[key,values[n]??null]));
+ }
+ function renderModels(){
+  const index=state.data.share_index,model=state.data.cost_simulation;
+  $('#window-models').hidden=!index&&!model;if(!index&&!model)return;
+  const points=(index?.points||[]).filter(p=>p.date<=state.date),point=points.find(p=>p.date===state.date);
+  $('#share-index-value').textContent=num(point?.index,4)+' 点';
+  $('#share-index-note').textContent='核心34只按代码去重 · 基期 '+(index?.base_date||'未提供')+' = 100；当前数据日 '+state.date+' · 覆盖 '+(point?.coverage??0)+'/'+(index?.expected_funds??34)+'。份额合计指数化，不是价格指数、投资收益或机构加仓证据。份额折算也会影响指数。';
+  $('#share-index-chart').innerHTML=chart(points,'index',{unit:'基期100',scale:1});
+  $('#share-index-rows').innerHTML=points.slice().reverse().map(p=>`<tr><td>${esc(p.date)}</td><td>${amount(p.total_shares)}</td><td>${num(p.index,4)}</td><td>${p.coverage}/${index.expected_funds}</td></tr>`).join('');
+  const previous=$('#cost-fund').value||'core',options=(model?.funds||[]).map(f=>state.data.catalog.find(c=>c.code===f.code)).filter(Boolean);
+  $('#cost-fund').innerHTML='<option value="core">核心34只去重合计</option>'+options.map(f=>`<option value="${f.code}">${f.code} · ${esc(f.name)}</option>`).join('');$('#cost-fund').value=options.some(f=>f.code===previous)?previous:'core';
+  const code=$('#cost-fund').value,p=model?costPoint(model,code,state.date):null;
+  const metric=(label,value)=>`<div><span>${label}</span><strong>${value}</strong></div>`;
+  $('#cost-kpis').innerHTML=metric('模拟剩余成本 / 亿元',amount(p?.remaining_cost_yuan))+metric('模拟持仓市值 / 亿元',amount(p?.market_value_yuan))+metric('未实现盈亏 / 亿元',signedAmount(p?.unrealized_pnl_yuan))+metric('未实现盈亏率',finite(p?.unrealized_return_pct)?signed(p.unrealized_return_pct)+'%':'—')+metric('已实现盈亏 / 亿元',signedAmount(p?.realized_pnl_yuan))+metric('超出新增持仓的赎回 / 亿份',amount(p?.unpriced_base_redemptions));
+  if(code!=='core')$('#cost-kpis').innerHTML+=metric('模拟剩余份额 / 亿份',amount(p?.remaining_shares))+metric('模拟平均成本 / 元',num(p?.average_cost,6));
+  $('#cost-note').textContent='固定基期 '+(model?.base_date||'未提供')+'，截至 '+state.date+'。'+(code==='core'?'核心34只完整覆盖 '+(p?.coverage??0)+'/'+(model?.expected_funds??34)+'。':'单只基金模型；仅本窗口新增份额。')+' '+(model?.model_scope||'模型尚未提供。')+' 这不是任何机构的真实持仓或成本，也不是总回报；缺样本留空，零持仓收益率与均价留空。';
+  const dates=(model?.dates||[]).filter(date=>date<=state.date),rows=dates.map(date=>({date,...(costPoint(model,code,date)||{})}));
+  $('#cost-chart').innerHTML=chart(rows,'unrealized_pnl_yuan',{unit:'亿元',bars:true});
+ }
  function render(){
   const d=state.data,day=selectedDay(),dates=d.calendar.dates,i=dates.indexOf(state.date);$('#date').value=state.date;$('#date').min=dates[0];$('#date').max=dates.at(-1);$('#prev').disabled=i<=0;$('#next').disabled=i<0||i===dates.length-1;
   $('#hero-date').textContent=state.date;$('#hero-meta').textContent='日终份额 · 北京时间';$('#day-note').textContent=day?`观测日 ${day.date} · 比较前日 ${day.previous_date||'无已核前值'} · 样本窗口 ${d.coverage.from} 至 ${d.coverage.to}（${d.coverage.days}个交易日）`:`${state.date} 没有已采集样本；不自动取邻近日期、不回填。`;
   document.querySelectorAll('input[name="scope"]').forEach(r=>r.checked=r.value===state.scope);$('#basket').value=state.basket;$('#selected-fund').value=state.selected;
-  renderOverview(day);renderMarket();renderBaskets(day);renderFunds(day);renderHistory();remember();
+  renderOverview(day);renderMarket();renderBaskets(day);renderFunds(day);renderHistory();renderModels();renderFreshness();remember();
  }
  async function load(){
   $('#refresh').disabled=true;try{
@@ -94,12 +127,13 @@
  function showShareCard(){try{const svg=shareSVG();if(svgURL)URL.revokeObjectURL(svgURL);svgURL=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));modalShare('每日观测图卡',`<p>数据日 ${esc(state.date)} · ${esc(state.selected)}。二维码在浏览器本地生成，指向当前 ETF 与日期，不向外部二维码服务发送链接。</p><img id="daily-card-image" src="${svgURL}" alt="${esc(state.date)} 每日ETF份额与估算图卡"><div class="share-tools"><a class="btn" href="${svgURL}" download="韭点半-${state.selected}-${state.date}.svg">下载 SVG</a><button class="btn" id="save-daily-png">生成 PNG</button></div><p>微信内可在生成 PNG 后长按保存图片；分享网页请点微信右上角“···”。</p>`);$('#save-daily-png').addEventListener('click',()=>{const img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1200;canvas.getContext('2d').drawImage(img,0,0);canvas.toBlob(blob=>{if(!blob){toast('PNG生成失败，请使用SVG');return;}if(pngURL)URL.revokeObjectURL(pngURL);pngURL=URL.createObjectURL(blob);$('#daily-card-image').src=pngURL;const a=document.createElement('a');a.href=pngURL;a.download=`韭点半-${state.selected}-${state.date}.png`;a.click();toast('PNG已生成，微信内也可长按图片保存');},'image/png');};img.onerror=()=>toast('图卡生成失败，请重试');img.src=svgURL;});}catch(e){toast(e.message);}}
  $('#copy-link').addEventListener('click',copyLink);$('#share-page').addEventListener('click',sharePage);$('#share-card').addEventListener('click',showShareCard);$('#close-share').addEventListener('click',()=>$('#share-dialog').close());
 
+ $('#cost-fund').addEventListener('change',renderModels);
  $('#index-choice').addEventListener('change',e=>{state.index=e.target.value;renderMarket();});
  $('#refresh').addEventListener('click',load);$('#date').addEventListener('change',e=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))return;state.date=e.target.value;render();});
  $('#prev').addEventListener('click',()=>{const i=state.data.calendar.dates.indexOf(state.date);if(i>0){state.date=state.data.calendar.dates[i-1];render();}});$('#next').addEventListener('click',()=>{const dates=state.data.calendar.dates,i=dates.indexOf(state.date);if(i>=0&&i<dates.length-1){state.date=dates[i+1];render();}});
  document.querySelectorAll('input[name="scope"]').forEach(r=>r.addEventListener('change',()=>{state.scope=r.value;render();}));document.querySelectorAll('input[name="metric"]').forEach(r=>r.addEventListener('change',()=>{state.metric=r.value;renderHistory();}));
  $('#range').addEventListener('change',e=>{state.range=e.target.value;renderHistory();});$('#search').addEventListener('input',e=>{state.query=e.target.value;renderFunds(selectedDay());});$('#basket').addEventListener('change',e=>{state.basket=e.target.value;render();});$('#selected-fund').addEventListener('change',e=>{state.selected=e.target.value;render();});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-basket]'),f=e.target.closest('[data-fund]'),sort=e.target.closest('[data-sort]'),clear=e.target.closest('[data-action="clear-basket"]');if(b){state.basket=b.dataset.basket;state.query='';$('#search').value='';render();$('#funds').scrollIntoView({behavior:'smooth'});}else if(f){state.selected=f.dataset.fund;render();$('#history').scrollIntoView({behavior:'smooth'});}else if(sort){state.direction=state.sort===sort.dataset.sort?-state.direction:-1;state.sort=sort.dataset.sort;renderFunds(selectedDay());toast('已按'+sort.textContent.trim()+(state.direction===-1?'降序':'升序')+'排列，缺值置后');}else if(clear){state.basket='all';state.query='';$('#search').value='';render();}});
- let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{if(state.data){renderOverview(selectedDay());renderMarket();renderHistory();}},120);});
+ let resize;window.addEventListener('resize',()=>{clearTimeout(resize);resize=setTimeout(()=>{if(state.data){renderOverview(selectedDay());renderMarket();renderHistory();renderModels();}},120);});
  load();
 })();
