@@ -1,0 +1,33 @@
+name: Check the official daily ETF source
+on:
+  workflow_dispatch:
+permissions: {}
+concurrency:
+  group: official-daily-source
+  cancel-in-progress: false
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 3
+    steps:
+      - name: Request the published exchange table once with an ordinary client
+        shell: bash
+        run: |
+          curl --fail --silent --show-error --location --connect-timeout 15 --max-time 40 --max-redirs 2 --referer 'https://www.sse.com.cn/' --output sse.json 'https://query.sse.com.cn/commonQuery.do?isPagination=true&pageHelp.pageSize=10000&pageHelp.pageNo=1&pageHelp.beginPage=1&pageHelp.cacheSize=1&pageHelp.endPage=1&sqlId=COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L&STAT_DATE=2026-12-01'
+          python3 - <<'PYCODE'
+          import json
+          from decimal import Decimal
+          from urllib.request import urlopen
+          with urlopen('https://ninghan-notbot.github.io/jiudianban-weather/etf-catalog.json',timeout=20) as r:
+              catalog=json.load(r)
+          with open('sse.json') as f:
+              data=json.load(f)
+          wanted={'510300','510310','510330','515330','510050','510100','512100','560010','588080','588050','588000','510500','512500','510180','510230','515800','512050','563220','563360','563800','560050'}
+          selected={row['SEC_CODE']:row for row in data['result'] if row['SEC_CODE'] in wanted}
+          assert set(selected)==wanted
+          assert all(row['STAT_DATE']=='2026-12-01' for row in selected.values())
+          shares=[Decimal(str(row['TOT_VOL']))*10000 for row in selected.values()]
+          assert all(v==v.to_integral_value() and v>=0 for v in shares)
+          print('Official SSE date: 2026-12-01; checked Shanghai pool: 21/21')
+          print('No private account data or credentials used.')
+          PYCODE
