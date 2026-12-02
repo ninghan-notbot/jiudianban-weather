@@ -47,7 +47,9 @@ jobs:
               host=urlsplit(url).hostname
               if host in blocked:return 0
               args=['curl','--silent','--show-error','--location','--connect-timeout','12','--max-time','40','--max-redirs','1','--output',str(dest),'--write-out','%{http_code}']
-              if headers:args+=['--header','@'+str(headers)]
+              if headers:
+                  args=[x for x in args if x!='--location']
+                  args+=['--header','@'+str(headers)]
               if body:args+=['--data-binary','@'+str(body)]
               if host.endswith('sse.com.cn'):args+=['--referer','https://www.sse.com.cn/']
               if host.endswith('szse.cn'):args+=['--referer','https://www.szse.cn/']
@@ -94,8 +96,7 @@ jobs:
               data=json.loads(snapshot.read_text());assert data['schema_version']=='jiudianban.daily.v1' and data['mode']=='public' and data['public_allowed'] is True
               assert len(data['catalog'])==37 and data['daily'] and len(data['daily'][-1]['rows'])==37
               assert data['latest_data_date']>= '2026-12-01'
-              data['automation']={'runner':'GitHub Actions','attempted_at':datetime.now(timezone.utc).isoformat(),'observations':outcomes,'calendar_source':'official_sse_price:000001'}
-              destination=Path('daily-data.v1.json');tmp=destination.with_suffix('.json.tmp');tmp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':'))+'\n');tmp.replace(destination)
+              destination=Path('daily-data.v1.json');tmp=destination.with_suffix('.json.tmp');tmp.write_bytes(snapshot.read_bytes());tmp.replace(destination)
               print('Public snapshot ready',data['latest_data_date'],'days',len(data['daily']),'core estimate coverage',data['daily'][-1]['core_summary']['estimate_coverage'])
           PYDAILY
       - name: Publish the one validated daily data file
