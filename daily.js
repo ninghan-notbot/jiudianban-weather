@@ -117,15 +117,26 @@
   if(stale(archived))notes.push('距最近归档已超过4天，以下显示 '+data.latest_data_date+' 及此前日期资料。');
   return notes;
  }
- function renderFreshness(){const notes=freshnessMessages(state.data);
-  const latest=state.data.latest_data_date;
-  if(state.date===latest){
-   const marketDates=[state.data.market_turnover?.date,...(state.data.market_brief?.indices||[]).map(row=>row.date)].filter(Boolean).sort();
-   if(marketDates.at(-1)>latest)notes.push('市场日终数据已更新至 '+marketDates.at(-1)+'，ETF 全池份额最近完整日为 '+latest+'。');
-   const coverage=selectedDay()?.core_summary?.nav_estimate_coverage;
-   if(Number.isInteger(coverage)&&coverage<34)notes.push('核心 ETF 同日金额估算已核 '+coverage+'/34，待净值披露后补齐。');
-   notes.push('日终首发数据可能随交易所后续披露修订。');
-  }$('#freshness-note').hidden=!notes.length;$('#freshness-note').textContent=notes.join(' ');}
+ function renderFreshness(){
+  const data=state.data,day=selectedDay(),notes=freshnessMessages(data);
+  const status=$('#nav-disclosure-note');
+  let message='',marketNote='';
+  const pool=day?.all_summary,scope=summary(day);
+  if(data.nav_state==='storage_unavailable')notes.push('净值数据暂时无法读取，资金金额可能延迟。');
+   else if(day?.rows.some(row=>row.nav_quality==='conflicting_nav'))notes.push('净值来源记录存在冲突，相关金额暂缺。');
+   else if(day && (pool?.expected!==37 || pool.shares_coverage!==37))notes.push('当日份额尚未完整，汇总数据暂缺。');
+   else if(day && state.date===data.latest_data_date && Number.isInteger(scope?.nav_coverage) && scope.nav_coverage<scope.expected){
+    message=scope.nav_coverage===0?'当日份额已更新，资金金额待净值披露后补齐。':'当日份额已更新，部分净值已披露，资金金额尚未补齐。';
+   }
+  if(day && state.date===data.latest_data_date){
+   const dates=[data.market_turnover?.date,...(data.market_brief?.indices||[]).map(row=>row.date)].filter(Boolean).sort();
+   if(dates.at(-1)>day.date)marketNote='市场日终数据已更新至 '+dates.at(-1)+'，ETF 份额数据日为 '+day.date+'。';
+  }
+  status.textContent=message;status.hidden=!message;
+  const notice=$('#freshness-note');
+  notice.className=notes.length?'notice freshness':'caption';
+  notice.textContent=[...notes,marketNote].filter(Boolean).join(' ');notice.hidden=!notice.textContent;
+ }
  function costPoint(model,code,date){
   if(code==='core')return model.points?.find(p=>p.date===date)||null;
   const i=model.dates?.indexOf(date),values=model.funds?.find(f=>f.code===code)?.points?.[i];
