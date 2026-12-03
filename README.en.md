@@ -16,7 +16,7 @@ Margin-financing and securities-lending views include 260 observed daily reports
 
 [Mobile interface](mobile.jpg) · [Share card screenshot](share-card.png)
 
-Share a link to the selected fund and date. In the release candidate, the card is generated locally in the browser and contains only the product identity and a QR code linking to the official site. WeChat users can share through its upper-right menu. Failed feedback submissions preserve the draft. Lightweight usage statistics require explicit, revocable consent, and QA traffic is counted separately.
+Share a link to the selected fund and date. In the release candidate, the card is generated locally in the browser and contains only the product identity and a QR code linking to the official site. WeChat users can share through its upper-right menu. Failed feedback submissions preserve the draft. Daily entry visits and pageviews are aggregated by channel. Pageviews are also grouped by page, country or region, and device type, without persistent visitor identifiers. Marked QA traffic is counted separately.
 
 ## Data and implementation
 
