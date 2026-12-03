@@ -3,7 +3,7 @@
  const $=s=>document.querySelector(s),esc=x=>String(x??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
  const finite=x=>typeof x==='number'&&Number.isFinite(x),num=(x,d=2)=>finite(x)?new Intl.NumberFormat('zh-CN',{minimumFractionDigits:d,maximumFractionDigits:d}).format(x):'—';
  const amount=x=>num(finite(x)?x/1e8:null),signed=x=>finite(x)?(x>0?'+':'')+num(x):'—',signedAmount=x=>signed(finite(x)?x/1e8:null),tone=x=>finite(x)?x>0?'up':x<0?'down':'neutral':'neutral';
- const state={data:null,date:null,scope:'core',basket:'all',query:'',selected:'510300',index:'000001',metric:'shares',range:'all',sort:'estimated_net_yuan',direction:-1,priceAvailable:true,amountAvailable:true,navAvailable:false,amountKind:'close'};
+ const state={data:null,date:null,followLatest:true,scope:'core',basket:'all',query:'',selected:'510300',index:'000001',metric:'shares',range:'all',sort:'estimated_net_yuan',direction:-1,priceAvailable:true,amountAvailable:true,navAvailable:false,amountKind:'close'};
  let toastTimer;
  function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),4500);}
  const empty=s=>`<div class="empty">${esc(s)}</div>`;
@@ -19,8 +19,8 @@
   return times.length?beijingMinute.format(Math.max(...times)):'未记录';
  }
 
- function queryState(){const p=new URLSearchParams(location.search);if(p.get('scope')==='all')state.scope='all';if(state.data.calendar.dates.includes(p.get('date')))state.date=p.get('date');if(state.data.catalog.some(f=>f.code===(p.get('code')||p.get('fund'))))state.selected=(p.get('code')||p.get('fund'));if(state.data.baskets.some(b=>b.name===p.get('basket')))state.basket=p.get('basket');}
- function remember(){const u=new URL(location.href);u.searchParams.set('date',state.date);u.searchParams.set('code',state.selected);u.searchParams.delete('fund');u.searchParams.set('scope',state.scope);if(state.basket!=='all')u.searchParams.set('basket',state.basket);else u.searchParams.delete('basket');history.replaceState(null,'',u.pathname+u.search+u.hash);}
+ function queryState(){const p=new URLSearchParams(location.search);if(p.get('scope')==='all')state.scope='all';if(state.data.calendar.dates.includes(p.get('date'))){state.date=p.get('date');state.followLatest=false;}if(state.data.catalog.some(f=>f.code===(p.get('code')||p.get('fund'))))state.selected=(p.get('code')||p.get('fund'));if(state.data.baskets.some(b=>b.name===p.get('basket')))state.basket=p.get('basket');}
+ function remember(){const u=new URL(location.href);if(state.followLatest)u.searchParams.delete('date');else u.searchParams.set('date',state.date);u.searchParams.set('code',state.selected);u.searchParams.delete('fund');u.searchParams.set('scope',state.scope);if(state.basket!=='all')u.searchParams.set('basket',state.basket);else u.searchParams.delete('basket');history.replaceState(null,'',u.pathname+u.search+u.hash);}
  function chart(rows,key,{unit='亿元',scale=1e8,bars=false,breaks=true,overlay=null}={}){
   const values=rows.map(r=>finite(r[key])?r[key]/scale:null),good=values.filter(finite);
   if(!good.length)return empty('所选日期范围没有可核验的'+unit+'数据；缺值保留为空。');
@@ -84,8 +84,8 @@
   return {date:iso(d.date)?d.date:null,complete,total:complete?d.total_turnover_yuan:null,markets,selectedDate,differentDate:d.date!==selectedDate,scope:typeof source.market_scope==='string'?source.market_scope:''};
  }
  function renderTurnover(){
-  const v=turnoverView(state.data,state.date);$('#market-turnover').hidden=!v;if(!v)return;
-  $('#turnover-date-note').textContent='成交额资料日 '+(v.date||'未记录')+' · Asia/Shanghai。'+(v.differentDate?'与所选 ETF 数据日 '+state.date+' 不同；所选日暂无成交额记录，独立展示最近归档日。':'与所选 ETF 数据日相同。')+'这是已披露日终成交额，不是盘中值或全天预测。';
+  const v=turnoverView(state.data,state.followLatest?state.data.market_turnover?.date:state.date);$('#market-turnover').hidden=!v;if(!v)return;
+  $('#turnover-date-note').textContent='成交额资料日 '+(v.date||'未记录')+' · Asia/Shanghai。'+(v.date!==state.date?'与 ETF 份额日 '+state.date+' 不同，分日列示。':'与所选 ETF 数据日相同。')+'这是已披露日终成交额，不是盘中值或全天预测。';
   const cell=(label,value,note)=>`<div><span>${label}</span><strong>${amount(value)}</strong><small>${esc(note)}</small></div>`;
   $('#turnover-kpis').innerHTML=cell('沪深 A 股合计 / 亿元',v.total,v.complete?'同日两所齐全 · '+v.date:'两所同日资料未齐，合计留空')+v.markets.map(m=>cell(m.market==='SSE'?'上交所 A 股 / 亿元':'深交所 A 股 / 亿元',finite(m.turnover_yuan)&&m.turnover_yuan>=0?m.turnover_yuan:null,(m.date||'日期未记录')+' · '+(m.market==='SSE'?'主板 A 股 + 科创板':'主板 A 股 + 创业板'))).join('');
   $('#turnover-scope').textContent=(v.scope?v.scope+'。':'')+'不含北交所、B股、回购，以及单列基金、债券、期权。显示保留2位小数；合计按原表最粗精度100万元（0.01亿元）取整。来源：上交所、深交所官方市场概况；成交额不是ETF份额变化或净申赎。';
@@ -117,7 +117,15 @@
   if(stale(archived))notes.push('距最近归档已超过4天，以下显示 '+data.latest_data_date+' 及此前日期资料。');
   return notes;
  }
- function renderFreshness(){const notes=freshnessMessages(state.data);$('#freshness-note').hidden=!notes.length;$('#freshness-note').textContent=notes.join(' ');}
+ function renderFreshness(){const notes=freshnessMessages(state.data);
+  const latest=state.data.latest_data_date;
+  if(state.date===latest){
+   const marketDates=[state.data.market_turnover?.date,...(state.data.market_brief?.indices||[]).map(row=>row.date)].filter(Boolean).sort();
+   if(marketDates.at(-1)>latest)notes.push('市场日终数据已更新至 '+marketDates.at(-1)+'，ETF 全池份额最近完整日为 '+latest+'。');
+   const coverage=selectedDay()?.core_summary?.nav_estimate_coverage;
+   if(Number.isInteger(coverage)&&coverage<34)notes.push('核心 ETF 同日金额估算已核 '+coverage+'/34，待净值披露后补齐。');
+   notes.push('日终首发数据可能随交易所后续披露修订。');
+  }$('#freshness-note').hidden=!notes.length;$('#freshness-note').textContent=notes.join(' ');}
  function costPoint(model,code,date){
   if(code==='core')return model.points?.find(p=>p.date===date)||null;
   const i=model.dates?.indexOf(date),values=model.funds?.find(f=>f.code===code)?.points?.[i];
@@ -155,7 +163,7 @@
    if(data.schema_version!=='jiudianban.daily.v1'||!Array.isArray(data.daily)||data.catalog?.length!==37)throw new Error('数据契约不匹配');
    if(data.mode==='research'&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))throw new Error('研究数据仅限本机，拒绝在公开域名渲染');
    previousState={...state};
-   const initial=!state.data;state.data=data;state.priceAvailable=data.daily.some(d=>d.rows.some(r=>finite(r.close)));state.navAvailable=data.daily.some(d=>d.rows.some(r=>finite(r.unit_nav)&&r.nav_date===r.date));state.amountKind=state.navAvailable?'nav':state.priceAvailable?'close':'none';state.amountAvailable=data.daily.some(d=>finite(cash(d.core_summary)));document.body.classList.toggle('shares-only',!state.priceAvailable&&!state.navAvailable&&!state.amountAvailable);document.body.classList.toggle('no-trade-prices',!state.priceAvailable);$('#unit-value-heading').textContent=state.navAvailable?'单位净值 / 元':'收盘价 / 元';$('#amount-value-heading').textContent=state.amountKind==='nav'?'按净值估算 / 亿元':'金额估算 / 亿元';$('#amount-value-heading').dataset.sort=state.amountKind==='nav'?'nav_estimated_share_change_yuan':'estimated_net_yuan';$('#unit-value-heading').dataset.sort=state.navAvailable?'unit_nav':'close';$('#history-amount-heading').textContent=state.amountKind==='nav'?'按净值估算 / 亿元':'金额估算 / 亿元';$('input[name="metric"][value="estimated_net_yuan"]').nextElementSibling.textContent=state.amountKind==='nav'?'净值金额估算':'申赎估算';document.querySelectorAll('input[name="metric"]').forEach(input=>{input.disabled=(!state.priceAvailable&&['close','bias_pct'].includes(input.value))||(!state.amountAvailable&&!state.navAvailable&&input.value==='estimated_net_yuan');});if(state.navAvailable&&state.sort==='estimated_net_yuan')state.sort='nav_estimated_share_change_yuan';else if(!state.amountAvailable&&state.sort==='estimated_net_yuan')state.sort='delta_shares';if(!state.priceAvailable&&['close','bias_pct'].includes(state.metric)||!state.amountAvailable&&!state.navAvailable&&state.metric==='estimated_net_yuan')state.metric='shares';if(initial)queryState();state.date=state.date||data.latest_data_date;
+   const initial=!state.data;state.data=data;state.priceAvailable=data.daily.some(d=>d.rows.some(r=>finite(r.close)));state.navAvailable=data.daily.some(d=>d.rows.some(r=>finite(r.unit_nav)&&r.nav_date===r.date));state.amountKind=state.navAvailable?'nav':state.priceAvailable?'close':'none';state.amountAvailable=data.daily.some(d=>finite(cash(d.core_summary)));document.body.classList.toggle('shares-only',!state.priceAvailable&&!state.navAvailable&&!state.amountAvailable);document.body.classList.toggle('no-trade-prices',!state.priceAvailable);$('#unit-value-heading').textContent=state.navAvailable?'单位净值 / 元':'收盘价 / 元';$('#amount-value-heading').textContent=state.amountKind==='nav'?'按净值估算 / 亿元':'金额估算 / 亿元';$('#amount-value-heading').dataset.sort=state.amountKind==='nav'?'nav_estimated_share_change_yuan':'estimated_net_yuan';$('#unit-value-heading').dataset.sort=state.navAvailable?'unit_nav':'close';$('#history-amount-heading').textContent=state.amountKind==='nav'?'按净值估算 / 亿元':'金额估算 / 亿元';$('input[name="metric"][value="estimated_net_yuan"]').nextElementSibling.textContent=state.amountKind==='nav'?'净值金额估算':'申赎估算';document.querySelectorAll('input[name="metric"]').forEach(input=>{input.disabled=(!state.priceAvailable&&['close','bias_pct'].includes(input.value))||(!state.amountAvailable&&!state.navAvailable&&input.value==='estimated_net_yuan');});if(state.navAvailable&&state.sort==='estimated_net_yuan')state.sort='nav_estimated_share_change_yuan';else if(!state.amountAvailable&&state.sort==='estimated_net_yuan')state.sort='delta_shares';if(!state.priceAvailable&&['close','bias_pct'].includes(state.metric)||!state.amountAvailable&&!state.navAvailable&&state.metric==='estimated_net_yuan')state.metric='shares';if(initial)queryState();if(state.followLatest)state.date=data.latest_data_date;
    $('#environment').innerHTML=data.mode==='research'?'<strong>私人研究候选 · 真实历史样本</strong>　仅在本机运行，数据未获公开发布结论；这里不是已上线产品。':'<strong>每日日终观测</strong>　交易所日披露份额与相邻交易日变化；'+(state.navAvailable?'金额采用同日法定单位净值另行估算，':'')+'实际日期与覆盖见下方。';
    $('#environment').hidden=data.mode==='public';$('#update-note').textContent=`最新数据日 ${data.latest_data_date}；份额源快照记录 ${time(data.source_snapshot_at)}${state.navAvailable?'；净值采集 '+time(data.nav_observed_at):state.priceAvailable?'；价格采集 '+time(data.price_observed_at):''}（北京时间）；快照生成 ${time(data.generated_at)}。当前是静态快照，刷新只重读文件，不代表已自动采集新行情。`;
    $('#legacy-link').hidden=data.mode!=='research';$('#basket').innerHTML='<option value="all">全部篮子</option>'+data.baskets.map(b=>`<option value="${esc(b.name)}">${esc(b.name)} · ${b.codes.length}只</option>`).join('');$('#selected-fund').innerHTML=data.catalog.map(f=>`<option value="${f.code}">${f.code} · ${esc(f.name)}</option>`).join('');
@@ -183,8 +191,8 @@
 
  $('#cost-fund').addEventListener('change',renderModels);
  $('#index-choice').addEventListener('change',e=>{state.index=e.target.value;renderMarket();});
- $('#refresh').addEventListener('click',load);$('#date').addEventListener('change',e=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))return;state.date=e.target.value;render();});
- $('#prev').addEventListener('click',()=>{const i=state.data.calendar.dates.indexOf(state.date);if(i>0){state.date=state.data.calendar.dates[i-1];render();}});$('#next').addEventListener('click',()=>{const dates=state.data.calendar.dates,i=dates.indexOf(state.date);if(i>=0&&i<dates.length-1){state.date=dates[i+1];render();}});
+ $('#refresh').addEventListener('click',load);$('#date').addEventListener('change',e=>{if(!/^\d{4}-\d{2}-\d{2}$/.test(e.target.value))return;state.followLatest=false;state.date=e.target.value;render();});
+ $('#prev').addEventListener('click',()=>{const i=state.data.calendar.dates.indexOf(state.date);if(i>0){state.followLatest=false;state.date=state.data.calendar.dates[i-1];render();}});$('#next').addEventListener('click',()=>{const dates=state.data.calendar.dates,i=dates.indexOf(state.date);if(i>=0&&i<dates.length-1){state.followLatest=false;state.date=dates[i+1];render();}});
  document.querySelectorAll('input[name="scope"]').forEach(r=>r.addEventListener('change',()=>{state.scope=r.value;render();}));document.querySelectorAll('input[name="metric"]').forEach(r=>r.addEventListener('change',()=>{state.metric=r.value;renderHistory();}));
  $('#range').addEventListener('change',e=>{state.range=e.target.value;renderHistory();});$('#search').addEventListener('input',e=>{state.query=e.target.value;renderFunds(selectedDay());});$('#basket').addEventListener('change',e=>{state.basket=e.target.value;render();});$('#selected-fund').addEventListener('change',e=>{state.selected=e.target.value;render();});
  document.addEventListener('click',e=>{const b=e.target.closest('[data-basket]'),f=e.target.closest('[data-fund]'),sort=e.target.closest('[data-sort]'),clear=e.target.closest('[data-action="clear-basket"]');if(b){state.basket=b.dataset.basket;state.query='';$('#search').value='';render();$('#funds').scrollIntoView({behavior:'smooth'});}else if(f){state.selected=f.dataset.fund;render();$('#history').scrollIntoView({behavior:'smooth'});}else if(sort){state.direction=state.sort===sort.dataset.sort?-state.direction:-1;state.sort=sort.dataset.sort;renderFunds(selectedDay());toast('已按'+sort.textContent.trim()+(state.direction===-1?'降序':'升序')+'排列，缺值置后');}else if(clear){state.basket='all';state.query='';$('#search').value='';render();}});
