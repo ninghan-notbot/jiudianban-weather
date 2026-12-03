@@ -2,9 +2,14 @@ name: Update the daily ETF observatory
 on:
   workflow_dispatch:
   schedule:
-    - cron: '45 0 * * 1-5'
+    # Daily source windows in UTC (Shanghai is UTC+8).
+    - cron: '35 0 * * 1-5'
     - cron: '55 4 * * 1-5'
+    - cron: '35 0 * * 6'
+    - cron: '55 4 * * 6'
+    - cron: '10 12 * * 1-5'
     - cron: '5 14 * * 1-5'
+    - cron: '5 15 * * 1-5'
     - cron: '40,55 1 * * 1-5'
     - cron: '10,25,40,55 2,5,6 * * 1-5'
     - cron: '10,25 3 * * 1-5'
@@ -22,12 +27,44 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Publish available market totals and indices ahead of ETF disclosures
+        if: github.event_name == 'schedule' && (github.event.schedule == '10 12 * * 1-5' || github.event.schedule == '5 14 * * 1-5' || github.event.schedule == '5 15 * * 1-5' || github.event.schedule == '35 0 * * 1-5' || github.event.schedule == '55 4 * * 1-5' || github.event.schedule == '35 0 * * 6' || github.event.schedule == '55 4 * * 6')
+        continue-on-error: true
+        env:
+          DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          JDB_SCHEDULE: ${{ github.event.schedule }}
+        shell: bash
+        run: |
+          touch "$RUNNER_TEMP/market-first-attempted"
+          market_tree="$RUNNER_TEMP/market-first-worktree"
+          git worktree add --detach "$market_tree" HEAD
+          trap 'git -C "$GITHUB_WORKSPACE" worktree remove --force "$market_tree"' EXIT
+          cd "$market_tree"
+          python3 scripts/refresh_official.py --market-first
+          if ! git diff --quiet -- daily-data.v1.json; then
+            git add -- daily-data.v1.json
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update dated public market observations'
+            # An intervening publication makes this partial generation obsolete.
+            # Let the normal collector refresh the baseline and regenerate it.
+            git push origin HEAD:main
+            gh api --method POST "repos/$GITHUB_REPOSITORY/pages/builds" >/dev/null
+          fi
+          if test -f market-first-receipt.json; then
+            cp market-first-receipt.json "$GITHUB_WORKSPACE/market-first-receipt.json"
+          fi
       - name: Collect official facts through the existing private validator
         env:
           DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
           GH_TOKEN: ${{ github.token }}
           JDB_SCHEDULE: ${{ github.event.schedule }}
-        run: python3 scripts/refresh_official.py
+        shell: bash
+        run: |
+          if test -f "$RUNNER_TEMP/market-first-attempted"; then
+            git fetch --no-tags origin main
+            git merge --ff-only FETCH_HEAD
+          fi
+          python3 scripts/refresh_official.py
       - name: Publish bounded fund disclosures and original observations
         env:
           GH_TOKEN: ${{ github.token }}
