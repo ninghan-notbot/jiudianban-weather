@@ -7,7 +7,18 @@
  let toastTimer;
  function toast(s){$('#toast').textContent=s;$('#toast').classList.add('show');clearTimeout(toastTimer);toastTimer=setTimeout(()=>$('#toast').classList.remove('show'),4500);}
  const empty=s=>`<div class="empty">${esc(s)}</div>`;
- const time=s=>s?new Intl.DateTimeFormat('zh-CN',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit'}).format(new Date(s)):'未记录';
+ const beijingMinute=new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'});
+ function observedMillis(value){
+  if(typeof value!=='string'||!/(?:Z|[+-]\d{2}:\d{2})$/i.test(value))return NaN;
+  return Date.parse(value);
+ }
+ const time=value=>Number.isFinite(observedMillis(value))?beijingMinute.format(observedMillis(value)):'未记录';
+ function snapshotUpdated(data){
+  const times=[data.source_snapshot_at,data.nav_observed_at,data.price_observed_at]
+   .map(observedMillis).filter(Number.isFinite);
+  return times.length?beijingMinute.format(Math.max(...times)):'未记录';
+ }
+
  function queryState(){const p=new URLSearchParams(location.search);if(p.get('scope')==='all')state.scope='all';if(state.data.calendar.dates.includes(p.get('date')))state.date=p.get('date');if(state.data.catalog.some(f=>f.code===(p.get('code')||p.get('fund'))))state.selected=(p.get('code')||p.get('fund'));if(state.data.baskets.some(b=>b.name===p.get('basket')))state.basket=p.get('basket');}
  function remember(){const u=new URL(location.href);u.searchParams.set('date',state.date);u.searchParams.set('code',state.selected);u.searchParams.delete('fund');u.searchParams.set('scope',state.scope);if(state.basket!=='all')u.searchParams.set('basket',state.basket);else u.searchParams.delete('basket');history.replaceState(null,'',u.pathname+u.search+u.hash);}
  function chart(rows,key,{unit='亿元',scale=1e8,bars=false,breaks=true,overlay=null}={}){
@@ -133,15 +144,17 @@
  }
  function render(){
   const d=state.data,day=selectedDay(),dates=d.calendar.dates,i=dates.indexOf(state.date);$('#date').value=state.date;$('#date').min=dates[0];$('#date').max=dates.at(-1);$('#prev').disabled=i<=0;$('#next').disabled=i<0||i===dates.length-1;
-  $('#hero-date').textContent=state.date;$('#hero-meta').textContent='日终 · Asia/Shanghai';$('#day-note').textContent=day?`观测日 ${day.date} · 比较前日 ${day.previous_date||'无已核前值'} · 样本窗口 ${d.coverage.from} 至 ${d.coverage.to}（${d.coverage.days}个交易日）`:`${state.date} 没有已采集样本；不自动取邻近日期、不回填。`;
+  $('#day-note').textContent=day?`观测日 ${day.date} · 比较前日 ${day.previous_date||'无已核前值'} · 样本窗口 ${d.coverage.from} 至 ${d.coverage.to}（${d.coverage.days}个交易日）`:`${state.date} 没有已采集样本；不自动取邻近日期、不回填。`;
   document.querySelectorAll('input[name="scope"]').forEach(r=>r.checked=r.value===state.scope);$('#basket').value=state.basket;$('#selected-fund').value=state.selected;
-  renderOverview(day);renderMarket();renderBaskets(day);renderFunds(day);renderHistory();renderModels();renderFreshness();remember();window.dispatchEvent(new CustomEvent('jdb:daily-view',{detail:{data:d,date:state.date,selected:state.selected,basket:state.basket,scope:state.scope}}));
+  renderOverview(day);renderMarket();renderBaskets(day);renderFunds(day);renderHistory();renderModels();renderFreshness();remember();$('#hero-date').textContent=day?day.date:('无数据（所选 '+state.date+'）');$('#hero-meta').textContent=snapshotUpdated(d);window.dispatchEvent(new CustomEvent('jdb:daily-view',{detail:{data:d,date:state.date,selected:state.selected,basket:state.basket,scope:state.scope}}));
  }
  async function load(){
+  let previousState;
   $('#refresh').disabled=true;try{
    const response=await fetch('daily-data.v1.json',{cache:'no-store'});if(!response.ok)throw new Error('HTTP '+response.status);const data=await response.json();
    if(data.schema_version!=='jiudianban.daily.v1'||!Array.isArray(data.daily)||data.catalog?.length!==37)throw new Error('数据契约不匹配');
    if(data.mode==='research'&&!/^(localhost|127\.0\.0\.1|\[::1\])$/.test(location.hostname))throw new Error('研究数据仅限本机，拒绝在公开域名渲染');
+   previousState={...state};
    const initial=!state.data;state.data=data;state.priceAvailable=data.daily.some(d=>d.rows.some(r=>finite(r.close)));state.navAvailable=data.daily.some(d=>d.rows.some(r=>finite(r.unit_nav)&&r.nav_date===r.date));state.amountKind=state.navAvailable?'nav':state.priceAvailable?'close':'none';state.amountAvailable=data.daily.some(d=>finite(cash(d.core_summary)));document.body.classList.toggle('shares-only',!state.priceAvailable&&!state.navAvailable&&!state.amountAvailable);document.body.classList.toggle('no-trade-prices',!state.priceAvailable);$('#unit-value-heading').textContent=state.navAvailable?'单位净值 / 元':'收盘价 / 元';$('#amount-value-heading').textContent=state.amountKind==='nav'?'按净值估算 / 亿元':'金额估算 / 亿元';$('#amount-value-heading').dataset.sort=state.amountKind==='nav'?'nav_estimated_share_change_yuan':'estimated_net_yuan';$('#unit-value-heading').dataset.sort=state.navAvailable?'unit_nav':'close';$('#history-amount-heading').textContent=state.amountKind==='nav'?'按净值估算 / 亿元':'金额估算 / 亿元';$('input[name="metric"][value="estimated_net_yuan"]').nextElementSibling.textContent=state.amountKind==='nav'?'净值金额估算':'申赎估算';document.querySelectorAll('input[name="metric"]').forEach(input=>{input.disabled=(!state.priceAvailable&&['close','bias_pct'].includes(input.value))||(!state.amountAvailable&&!state.navAvailable&&input.value==='estimated_net_yuan');});if(state.navAvailable&&state.sort==='estimated_net_yuan')state.sort='nav_estimated_share_change_yuan';else if(!state.amountAvailable&&state.sort==='estimated_net_yuan')state.sort='delta_shares';if(!state.priceAvailable&&['close','bias_pct'].includes(state.metric)||!state.amountAvailable&&!state.navAvailable&&state.metric==='estimated_net_yuan')state.metric='shares';if(initial)queryState();state.date=state.date||data.latest_data_date;
    $('#environment').innerHTML=data.mode==='research'?'<strong>私人研究候选 · 真实历史样本</strong>　仅在本机运行，数据未获公开发布结论；这里不是已上线产品。':'<strong>每日日终观测</strong>　交易所日披露份额与相邻交易日变化；'+(state.navAvailable?'金额采用同日法定单位净值另行估算，':'')+'实际日期与覆盖见下方。';
    $('#environment').hidden=data.mode==='public';$('#update-note').textContent=`最新数据日 ${data.latest_data_date}；份额源快照记录 ${time(data.source_snapshot_at)}${state.navAvailable?'；净值采集 '+time(data.nav_observed_at):state.priceAvailable?'；价格采集 '+time(data.price_observed_at):''}（北京时间）；快照生成 ${time(data.generated_at)}。当前是静态快照，刷新只重读文件，不代表已自动采集新行情。`;
@@ -149,7 +162,7 @@
    $('#sources-list').innerHTML=data.sources.map(s=>`<article><h3>${esc(s.name)}</h3><p>${esc(s.scope)}。状态：${esc(s.permission==='private_research_only'?'仅限私人研究':s.permission||(String(s.id).includes('nav')?'按页面口径引用法定披露事实，未宣称开放再分发许可':'见本条来源说明'))}。</p><a href="${esc(s.url)}" target="_blank" rel="noopener noreferrer">${esc(s.id==='sse'||String(s.id).startsWith('official_sse_')?'上海证券交易所':s.id==='szse'||String(s.id).startsWith('official_szse_')?'深圳证券交易所':s.name)}</a><p>${s.id==='sse'?'官网导航：数据 → 基金数据 → ETF规模':s.id==='szse'?'官网导航：市场数据 → 基金数据 → 基金规模 → ETF规模':String(s.id).includes('nav')?'法定披露单位净值；保留净值日期，同日才用于金额估算；不是交易价格或实际现金流。':'同一代码同一交易日的实际未复权收盘价；不以净值或当前价格替代历史。'}</p></article>`).join('');
    $('#index-choice').innerHTML=(data.market?.catalog||[]).map(f=>`<option value="${f.code}">${esc(f.name)} · ${f.code}</option>`).join('');if(!data.market?.catalog?.some(f=>f.code===state.index))state.index=data.market?.catalog?.[0]?.code||'';$('#index-choice').value=state.index;
    if(state.amountKind==='nav'){$('#amount-method').textContent='按同日单位净值估算的份额变动金额 = 相邻实际交易日份额差 × 同日法定披露单位净值。它不是按收盘价估算，不是实际申赎现金或确认机构交易。缺同日净值或成员未齐时，合计留空。';}else if(!state.amountAvailable){$('#amount-method').textContent='份额变化使用相邻真实交易日差分，单位为份；它不是人民币金额或实际现金流。当前公开版未展示未经核准的价格推导金额，不将其他口径自动替换为收盘估算。';}$('#error').hidden=true;render();
-  }catch(e){$('#error').hidden=false;$('#error').textContent='读取失败：'+e.message+(state.data?'。继续保留上一份已知快照，日期未改变。':'。未显示任何模拟数据，请重试。');}finally{$('#refresh').disabled=false;}
+  }catch(e){if(previousState){Object.assign(state,previousState);if(state.data)render();}$('#error').hidden=false;$('#error').textContent='读取失败：'+e.message+(state.data?'。数据可能延迟，保留上次成功读取的快照。':'。未显示任何模拟数据，请重试。');}finally{$('#refresh').disabled=false;}
  }
 
  let svgURL=null,pngURL=null;
