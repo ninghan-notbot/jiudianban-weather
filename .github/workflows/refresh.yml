@@ -2,7 +2,7 @@ name: Verify the daily ETF product and archive health
 on:
   workflow_dispatch:
   schedule:
-    - cron: '17,47 * * * *'
+    - cron: '19,49 * * * *'
 permissions: {}
 concurrency:
   group: observatory-health
@@ -18,7 +18,7 @@ jobs:
           python3 - <<'PYHEALTH'
           """Check the deployed product; do not collect data or substitute dispatch for schedule."""
           from urllib.request import Request,urlopen
-          from datetime import datetime,timezone
+          from datetime import datetime,timezone,timedelta
           from pathlib import Path
           from decimal import Decimal,ROUND_HALF_UP
           import json,os,re
@@ -28,12 +28,67 @@ jobs:
                   assert r.status==200
                   return r.read()
           html=read('').decode('utf-8');assert 'id="hero-date"' in html and 'daily.js' in html,'Public root is not the daily ETF homepage'
-          data=json.loads(read('daily-data.v1.json'));assert data['schema_version']=='jiudianban.daily.v1' and data['public_allowed'] is True
+          data=json.loads(read('daily-data.v1.json'),parse_float=Decimal);assert data['schema_version']=='jiudianban.daily.v1' and data['public_allowed'] is True
           latest=data['daily'][-1];rows=latest['rows'];assert latest['date']==data['latest_data_date']
           assert len(rows)==37 and len({r['code'] for r in rows})==37 and all(r['date']==latest['date'] for r in rows)
           core={f['code'] for f in data['catalog'] if f['core']};assert len(core)==34
           assert latest['core_summary']['shares_coverage']==34 and latest['core_summary']['delta_coverage']==34
-          assert all(r['price_date']==r['date'] for r in rows if r.get('estimated_net_yuan') is not None)
+          warnings=[]
+          def uncertain(message):
+              warnings.append(message)
+              print('::warning::'+message)
+          def iso(d):
+              return isinstance(d,str) and datetime.fromisoformat(d).date().isoformat()==d
+          calendar=data['calendar']['dates']
+          assert calendar and all(iso(d) for d in calendar) and calendar==sorted(set(calendar)),'invalid share calendar'
+          dates=[block['date'] for block in data['daily']]
+          assert dates==[d for d in calendar if dates[0]<=d<=dates[-1]],'missing or unordered daily archive date'
+          all_codes={f['code'] for f in data['catalog']}
+          assert len(all_codes)==37 and {r['code'] for r in rows}==all_codes
+          today=latest['date']
+          position=calendar.index(today)
+          previous=calendar[position-1] if position else data['calendar'].get('previous_for_first')
+          assert previous and latest['previous_date']==previous,'missing previous trading date'
+          prior={r['code']:r for r in data['daily'][-2]['rows']} if len(dates)>1 else {}
+          unit='nav_estimated_share_change_yuan'
+          amounts={}
+          navs=set()
+          for row in rows:
+              code=row['code']
+              nav=row.get('unit_nav')
+              delta=row.get('delta_shares')
+              if nav is not None:
+                  assert type(nav) in (int,Decimal) and nav>0 and row['nav_date']==today and row['valuation_basis']=='official_unit_nav','invalid same-day unit NAV '+code
+                  navs.add(code)
+              else:
+                  assert row.get('nav_date') is None,'undated NAV mismatch '+code
+              if delta is not None:
+                  assert all(type(row[k]) is int for k in ('shares','previous_shares','delta_shares')) and row['previous_date']==previous
+                  assert row['continuous'] is True and row['line_break_before'] is False and row['shares']-row['previous_shares']==delta
+                  if prior: assert prior[code]['shares']==row['previous_shares'],'previous shares mismatch '+code
+              expected=None
+              if delta is not None and nav is not None:
+                  expected=(Decimal(delta)*nav).quantize(Decimal('0.01'),rounding=ROUND_HALF_UP)
+                  amounts[code]=expected
+              assert row.get(unit)==expected,'NAV amount mismatch '+code
+          def check_group(summary,codes):
+              n=len(codes)
+              nav_count=len(codes & navs)
+              valid=codes & amounts.keys()
+              assert summary['expected']==n and summary['nav_coverage']==nav_count and summary['nav_estimate_coverage']==len(valid)
+              assert summary.get('nav_date')==(today if nav_count==n else None) and summary['valuation_basis']=='official_unit_nav'
+              assert summary.get(unit)==(sum((amounts[c] for c in codes),Decimal(0)) if len(valid)==n else None),'incorrect or incomplete NAV aggregate'
+          check_group(latest['core_summary'],core)
+          check_group(latest['all_summary'],all_codes)
+          basket_codes={b['name']:set(b['codes']) for b in data['baskets']}
+          assert len(basket_codes)==12 and len(latest['baskets'])==12 and {b['name'] for b in latest['baskets']}==basket_codes.keys()
+          for basket in latest['baskets']:
+              codes=basket_codes[basket['name']]
+              assert codes and codes<=all_codes and set(basket['codes'])==codes
+              check_group(basket,codes)
+          core_count=len(core & amounts.keys())
+          if core_count<34:
+              uncertain(f'Same-day core NAV estimate incomplete ({core_count}/34). Aggregate unavailable.')
           market=data.get('market_turnover') or {}
           if market.get('complete'):
               ms=market['markets'];assert len(ms)==2 and {m['market'] for m in ms}=={'SSE','SZSE'}
@@ -41,13 +96,81 @@ jobs:
               precision=Decimal(str(market['total_precision_yuan']))
               expected=(sum(Decimal(str(m['turnover_yuan'])) for m in ms)/precision).quantize(Decimal(1),rounding=ROUND_HALF_UP)*precision
               assert expected==Decimal(str(market['total_turnover_yuan']))
-          # Trading-day lag uses actual official index dates, rather than weekday assumptions.
-          closed=sorted({r['date'] for r in data.get('market',{}).get('history',[]) if r.get('close') is not None})
-          lag=sum(d>data['latest_data_date'] for d in closed)
-          if lag>1:raise RuntimeError('The ETF archive is behind '+str(lag)+' observed trading dates')
+          # Count only dated market observations. A gap between dated facts can include
+          # missing observations as well as non-trading days, so report a lower bound.
+          indices=(data.get('market_brief') or {}).get('indices',[])
+          observed={r['date'] for r in indices if iso(r.get('date')) and type(r.get('point')) in (int,Decimal) and r['point']>0}
+          observed.update(r['date'] for r in market.get('history',[]) if r.get('complete') is True and iso(r.get('date')))
+          latest_market=max(observed,default=None)
+          observed_lag=None
+          lag=None
+          if latest_market is None or latest_market<today:
+              uncertain('No market-date witness at or after the share date. Trading-day lag is UNVERIFIED.')
+          else:
+              after={d for d in calendar+list(observed) if today<d<=latest_market}
+              observed_lag=len(after)
+              if observed_lag>1:raise RuntimeError('Archive behind at least '+str(observed_lag)+' observed trading dates')
+              span=(datetime.fromisoformat(latest_market)-datetime.fromisoformat(today)).days
+              if latest_market in calendar or span==observed_lag:
+                  lag=observed_lag
+              else:
+                  uncertain('Incomplete calendar between shares and latest market witness. Trading-day lag is UNVERIFIED.')
+          # Independent witnesses: public Actions run metadata and official SSE index sessions.
+          # The public workflow endpoint uses no credentials. A rerun is not a first natural success.
+          now=datetime.now(timezone.utc)
+          local=now.astimezone(timezone(timedelta(hours=8)))
+          run_url='https://api.github.com/repos/ninghan-notbot/jiudianban-weather/actions/workflows/daily-source.yml/runs?event=schedule&branch=main&per_page=100'
+          calendar_url='https://yunhq.sse.com.cn:32042/v1/sh1/dayk/000001?select=date,open,high,low,close,volume,amount&begin=-40&end=-1'
+          def witness(url,headers):
+              with urlopen(Request(url,headers={'User-Agent':'Jiudianban public health',**headers}),timeout=18) as response:
+                  return json.load(response)
+          last_run=None
+          try:
+              runs=witness(run_url,{'Accept':'application/vnd.github+json'})['workflow_runs']
+              successes=[r for r in runs if r['event']=='schedule' and r['head_branch']=='main'
+                         and r['run_attempt']==1 and r['status']=='completed' and r['conclusion']=='success']
+              for run in successes:
+                  stamp=datetime.fromisoformat(run['created_at'].replace('Z','+00:00'))
+                  if timedelta(0)<=now-stamp<=timedelta(hours=30) and (last_run is None or stamp>last_run):
+                      last_run=stamp
+              if last_run is None:
+                  uncertain('No successful first-attempt scheduled collector run in the last 30 hours. Check Actions; holidays may have no new archive.')
+          except (OSError,ValueError,KeyError,TypeError) as error:
+              uncertain('Independent Actions schedule status unavailable: '+type(error).__name__)
+          external_dates=[]
+          calendar_error=None
+          try:
+              source=witness(calendar_url,{'Referer':'https://www.sse.com.cn/'})
+              if source.get('code')!='000001':raise ValueError('unexpected index')
+              days=[datetime.strptime(str(r[0]),'%Y%m%d').date().isoformat() for r in source['kline']]
+              if not days or days!=sorted(set(days)) or days[-1]>local.date().isoformat():
+                  raise ValueError('invalid calendar order or bounds')
+              external_dates=[d for d in days if d<local.date().isoformat() or (local.hour,local.minute)>=(15,15)]
+              if not external_dates or external_dates[-1]<today:
+                  raise ValueError('calendar does not reach share date')
+          except (OSError,ValueError,KeyError,IndexError,TypeError) as error:
+              external_dates=[]
+              calendar_error=type(error).__name__
+              uncertain('Independent exchange calendar unavailable: '+calendar_error)
+          external_last=external_dates[-1] if external_dates else None
+          external_lag=None
+          stale_error=None
+          if external_dates:
+              independent_after={d for d in external_dates if d>today}
+              observed_lag=max(len(independent_after),observed_lag or 0)
+              if today in external_dates and (latest_market is None or latest_market<=external_last):
+                  external_lag=len(independent_after)
+                  lag=external_lag
+              else:
+                  lag=None
+                  uncertain('Independent calendar does not cover the complete comparison interval.')
+              if observed_lag>1:
+                  stale_error=f'ETF shares through {today} lag at least {observed_lag} actual closed trading sessions; SSE calendar through {external_last}.'
+                  print('::error::'+stale_error)
           source_ms=datetime.fromisoformat(data['source_snapshot_at'].replace('Z','+00:00'))
           if (datetime.now(timezone.utc)-source_ms).total_seconds()>96*3600:
-              print('::warning::The displayed source archive is older than 96 hours; this alone does not distinguish a holiday or delayed disclosure from a collection fault. Check the event-level source receipts.')
-          summary={'checked_utc':datetime.now(timezone.utc).isoformat(),'event':os.environ.get('GITHUB_EVENT_NAME','local_read_only_check'),'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),'homepage':'daily','funds':37,'core':34,'latest_shares':data['latest_data_date'],'latest_closed_index':closed[-1] if closed else None,'observed_trading_date_lag':lag,'turnover_date':market.get('date'),'render_check':'separate','three_day_natural_acceptance':'not inferred from this check'}
+              uncertain('The displayed source archive is older than 96 hours; this alone does not distinguish a holiday or delayed disclosure from a collection fault. Check the event-level source receipts.')
+          summary={'checked_utc':datetime.now(timezone.utc).isoformat(),'event':os.environ.get('GITHUB_EVENT_NAME','local_read_only_check'),'run_attempt':os.environ.get('GITHUB_RUN_ATTEMPT'),'homepage':'daily','funds':37,'core':34,'latest_shares':data['latest_data_date'],'latest_closed_index':latest_market,'observed_trading_date_lag':lag,'observed_lag_lower_bound':observed_lag,'core_nav_estimates':core_count,'health_status':'FAIL' if stale_error else 'UNVERIFIED' if warnings else 'PASS','stale_error':stale_error,'latest_sse_session':external_last,'independent_trading_date_lag':external_lag,'recent_schedule_success_at':last_run.isoformat() if last_run else None,'warnings':warnings,'turnover_date':market.get('date'),'render_check':'separate','three_day_natural_acceptance':'not inferred from this check'}
           Path(os.environ.get('RUNNER_TEMP','work/round5-root')+'/public-health.json').write_text(json.dumps(summary,ensure_ascii=False,indent=2));print(json.dumps(summary,ensure_ascii=False))
+          if stale_error:raise RuntimeError(stale_error)
           PYHEALTH

@@ -8,7 +8,7 @@ on:
     - cron: '40,55 1 * * 1-5'
     - cron: '10,25,40,55 2,5,6 * * 1-5'
     - cron: '10,25 3 * * 1-5'
-    - cron: '0 7 * * 1-5'
+    - cron: '3 7 * * 1-5'
 permissions:
   actions: read
   contents: write
@@ -42,8 +42,8 @@ jobs:
             git push origin HEAD:main
             export JDB_CONTENT_CHANGED=1
           fi
-          python3 - <<'PYPAGES'
-          import json,os,time,hashlib
+          cat > "$RUNNER_TEMP/verify-pages.py" <<'PYPAGES'
+          import json,os,time,hashlib,subprocess,sys
           from datetime import datetime,timezone
           from pathlib import Path
           from urllib.request import Request,urlopen
@@ -57,36 +57,50 @@ jobs:
           files={'daily-data.v1.json','observations-data.v1.json','share-history.v1.json','month-end.v1.json'}
           assert set(expected)==files
           expected['natural-run.v1.json']=hashlib.sha256(Path('natural-run.v1.json').read_bytes()).hexdigest()
-          verified={}
+          phase=sys.argv[1]
+          commit=subprocess.check_output(['git','rev-parse','HEAD'],text=True).strip()
+          for file,digest in expected.items():
+              committed=subprocess.check_output(['git','show',commit+':'+file])
+              if hashlib.sha256(committed).hexdigest()!=digest:
+                  raise RuntimeError('Committed file does not match expected digest: '+file)
           public='https://ninghan-notbot.github.io/jiudianban-weather/'
           for attempt in range(24):
-              for file in sorted(set(expected)-set(verified)):
+              verified={}
+              for file in sorted(expected):
                   try:
-                      with urlopen(public+file,timeout=15) as response:
+                      request=Request(public+file,headers={'Cache-Control':'no-cache'})
+                      with urlopen(request,timeout=15) as response:
                           actual=hashlib.sha256(response.read()).hexdigest()
                       if actual==expected[file]:verified[file]=actual
                   except (OSError,TimeoutError) as exc:print('Waiting for canonical file',file,type(exc).__name__)
               if verified==expected:
-                  receipt['publication_verified_at']=datetime.now(timezone.utc).isoformat();receipt['actual_public_hashes']=verified
-                  receipt['actual_public_sha256']=verified['daily-data.v1.json']
-                  Path('run-receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
-                  ledger_path=Path('natural-run.v1.json');ledger=json.loads(ledger_path.read_bytes())
-                  for item in ledger.get('runs',[]):
-                      if (item.get('run_id'),item.get('run_attempt'))==(receipt.get('run_id'),receipt.get('run_attempt')) and item.get('expected_public_hashes')==receipt['expected_public_hashes']:
-                          item['publication_verified_at']=receipt['publication_verified_at']
-                          item['actual_public_hashes']=verified
-                          ledger_path.write_text(json.dumps(ledger,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
-                          break
+                  checked=datetime.now(timezone.utc).isoformat()
+                  if phase=='final':
+                      receipt.update(publication_verified_at=checked,actual_public_hashes=verified,actual_public_sha256=verified['daily-data.v1.json'])
+                      receipt['final_publication']={'commit':commit,'verified_at':checked,'url':public,'actual_public_hashes':verified,'expected_public_hashes':expected}
+                      Path('run-receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
+                  else:
+                      ledger_path=Path('natural-run.v1.json')
+                      ledger=json.loads(ledger_path.read_bytes())
+                      for item in ledger.get('runs',[]):
+                          if (item.get('run_id'),item.get('run_attempt'))==(receipt.get('run_id'),receipt.get('run_attempt')) and item.get('expected_public_hashes')==receipt['expected_public_hashes']:
+                              item.update(publication_verified_at=checked,actual_public_hashes=verified,publication_scope='before_ledger_writeback',publication_commit=commit)
+                              ledger_path.write_text(json.dumps(ledger,ensure_ascii=False,separators=(',',':')),encoding='utf-8')
+                              break
                   print('Canonical public data and ledger hashes verified',len(verified));break
               if attempt<23:time.sleep(20)
           else:raise RuntimeError('Unverified canonical files: '+','.join(sorted(set(expected)-set(verified))))
           PYPAGES
+          python3 "$RUNNER_TEMP/verify-pages.py" before-ledger
+          export JDB_CONTENT_CHANGED=0
           git add -- natural-run.v1.json
           if ! git diff --cached --quiet; then
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record canonical publication for the existing run attempt'
             git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' pull --rebase origin main
             git push origin HEAD:main
+            export JDB_CONTENT_CHANGED=1
           fi
+          python3 "$RUNNER_TEMP/verify-pages.py" final
       - name: Retain this actual run receipt
         if: always()
         uses: actions/upload-artifact@v4
