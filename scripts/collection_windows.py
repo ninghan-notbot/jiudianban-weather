@@ -38,6 +38,25 @@ def closed_sessions(calendar, cutoff):
     day = cutoff.date().isoformat()
     return [d for d in calendar if d < day or (d == day and (cutoff.hour,cutoff.minute) >= (15,15))]
 
+def daily_target(calendar, cutoff, started, baseline_day, cron, intraday):
+    """Keep the original slot date and recover a delayed daytime event after the evening window opens."""
+    eligible = closed_sessions(calendar, cutoff)
+    target = eligible[-1]
+    latest_closed = closed_sessions(calendar, started)[-1]
+    evening_open = DAILY['10 12 * * 1-5']
+    late_daytime = (
+        cron in DAILY and cron not in SATURDAY and DAILY[cron] < evening_open
+        and cutoff.date() == started.date()
+        and (started.hour, started.minute) >= evening_open
+        and latest_closed == started.date().isoformat()
+        and target < latest_closed and baseline_day <= latest_closed
+    )
+    if late_daytime:
+        return closed_sessions(calendar, started), False, True
+    superseded = not intraday and (target < baseline_day or target < latest_closed)
+    return eligible, superseded, False
+
+
 def complete_projection(block, target, catalog):
     if block.get('date') != target:
         return False
@@ -51,8 +70,8 @@ def complete_projection(block, target, catalog):
     return all(r.get('nav_date') == target and r.get('continuous') is True
                and r.get('nav_estimated_share_change_yuan') is not None for r in rows if r['code'] in core)
 
-def light_window(cron, target, daily, prior):
-    if cron not in DAILY or cron == '55 4 * * 1-5':
+def light_window(cron, target, daily):
+    if cron not in SATURDAY:
         return False
     if not complete_projection(daily['daily'][-1], target, daily['catalog']):
         return False
@@ -61,13 +80,10 @@ def light_window(cron, target, daily, prior):
     required = {'000001','000300','000905','000852','000510','399001','399006'}
     if not market.get('complete') or market.get('date') != target or {r.get('code') for r in indices if r.get('date') == target} != required:
         return False
-    # Weekend catch-up does not repeat complete sources or earn a new natural proof.
-    if cron in SATURDAY:
-        return all(row.get('nav_date') == target and type(row.get('unit_nav')) in (int,float)
-                   and row['unit_nav'] > 0 for row in daily['daily'][-1]['rows'])
-    # A manual run cannot suppress the first verifiable natural full collection.
-    return any(r.get('share_date') == target and r.get('natural_eod_candidate')
-               and r.get('publication_verified_at') and r.get('completed_run_api',{}).get('conclusion')=='success' for r in prior)
+    # Only the Saturday shortcut depends on already complete public data.
+    # Weekday windows verify their own sources instead of trusting an old receipt.
+    return all(row.get('nav_date') == target and type(row.get('unit_nav')) in (int,float)
+               and row['unit_nav'] > 0 for row in daily['daily'][-1]['rows'])
 
 def market_gaps(daily, target, index_codes):
     market = daily.get('market_turnover') or {}
@@ -80,11 +96,13 @@ def merge_market_fields(current, incoming, index_codes, target):
     """Allow only the two existing public sections; preserve last-good dated observations."""
     turnover=incoming.get('market_turnover') or {}
     old_turnover=current.get('market_turnover') or {}
-    if turnover.get('complete') and old_turnover.get('date','')<=turnover.get('date','')<=target:
+    day=turnover.get('date','')
+    if (turnover.get('complete') and old_turnover.get('date','')<=day<=target
+            and turnover.get('latest_complete_date',day)==day):
         rows=turnover.get('markets') or []
         if len(rows)==2 and {r.get('market') for r in rows}=={'SSE','SZSE'} and all(r.get('date')==turnover['date'] for r in rows):
             history=turnover.get('history',[])
-            if all(r.get('date','')<=target for r in history):
+            if all(r.get('date','')<=day for r in history):
                 current['market_turnover']=turnover
     old_brief=current.get('market_brief') or {}
     brief=incoming.get('market_brief') or {}
@@ -95,3 +113,44 @@ def merge_market_fields(current, incoming, index_codes, target):
             combined[code]=r
     if combined and brief:
         current['market_brief']={**brief,'indices':list(combined.values())}
+
+
+def exchange_sessions(fetch, *clocks):
+    """Read complete official SZSE months covering the scheduled and actual clocks."""
+    from calendar import monthrange
+
+    first = min(clock.date() for clock in clocks) - timedelta(days=40)
+    last = max(clock.date() for clock in clocks)
+    month = first.replace(day=1)
+    sessions = []
+    while month <= last:
+        size = monthrange(month.year, month.month)[1]
+        expected = {(month + timedelta(days=i)).isoformat() for i in range(size)}
+        url = ('https://www.szse.cn/api/report/exchange/onepersistenthour/monthList?month='
+               + month.strftime('%Y-%m'))
+        flags = {}
+        for row in fetch(url)['data']:
+            day, flag = row['jyrq'], row['jybz']
+            if day not in expected or day in flags or flag not in ('0', '1'):
+                raise ValueError('Invalid SZSE monthly calendar row')
+            flags[day] = flag
+        if flags.keys() != expected or '1' not in flags.values():
+            raise ValueError('Incomplete SZSE monthly calendar')
+        sessions.extend(day for day, flag in flags.items() if flag == '1' and first.isoformat() <= day <= last.isoformat())
+        month += timedelta(days=size)
+    return sorted(sessions)
+
+
+def target_fault(outcome, target, relevant_nav):
+    """Recognize only failed source calls applicable to this archive session."""
+    state = outcome.get('state')
+    if outcome.get('kind') in ('daily_snapshot', 'share_history', 'observations', 'month_end', 'publication_validation'):
+        return outcome.get('date') == target and state == 'preserved_last_good'
+    if state not in {'source_unavailable', 'private_transport_unavailable', 'private_ingest_unavailable',
+                     'private_validation_failed', 'disclosure_validation_failed'}:
+        return False
+    if outcome.get('market') in ('sse', 'szse'):
+        return outcome.get('date') == target
+    if outcome.get('market') in ('nav_sse', 'nav_szse') and outcome.get('code') in relevant_nav:
+        return outcome.get('target_date') == target
+    return False
