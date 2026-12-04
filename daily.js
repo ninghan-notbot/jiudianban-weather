@@ -163,7 +163,7 @@
  }
  function render(){
   const d=state.data,day=selectedDay(),dates=d.calendar.dates,i=dates.indexOf(state.date);$('#date').value=state.date;$('#date').min=dates[0];$('#date').max=dates.at(-1);$('#prev').disabled=i<=0;$('#next').disabled=i<0||i===dates.length-1;
-  $('#day-note').textContent=day?`观测日 ${day.date} · 比较前日 ${day.previous_date||'无已核前值'} · 样本窗口 ${d.coverage.from} 至 ${d.coverage.to}（${d.coverage.days}个交易日）`:`${state.date} 没有已采集样本；不自动取邻近日期、不回填。`;
+  $('#day-note').textContent=day?`观测日 ${day.date} · 比较前日 ${day.previous_date||'暂无前日数据'} · 样本窗口 ${d.coverage.from} 至 ${d.coverage.to}（${d.coverage.days}个交易日）`:`${state.date} 没有已采集样本；不自动取邻近日期、不回填。`;
   document.querySelectorAll('input[name="scope"]').forEach(r=>r.checked=r.value===state.scope);$('#basket').value=state.basket;$('#selected-fund').value=state.selected;
   renderOverview(day);renderMarket();renderBaskets(day);renderFunds(day);renderHistory();renderModels();renderFreshness();remember();$('#hero-date').textContent=day?day.date:('无数据（所选 '+state.date+'）');$('#hero-meta').textContent=snapshotUpdated(d);window.dispatchEvent(new CustomEvent('jdb:daily-view',{detail:{data:d,date:state.date,selected:state.selected,basket:state.basket,scope:state.scope}}));
  }
@@ -195,9 +195,45 @@
   const cashValue=rowCash(r),nav=state.amountKind==='nav';
   if(state.data.mode!=='public'||!r||!finite(r.shares))throw new Error('所选日期无可公开的日份额，不能生成图卡');
   const t=(x,y,size,text,fill='#123c36',weight=400)=>`<text x="${x}" y="${y}" fill="${fill}" font-size="${size}" font-weight="${weight}">${esc(text)}</text>`;
-  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1200" viewBox="0 0 1080 1200"><rect width="1080" height="1200" fill="#f5f8f0"/><g font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif">${t(64,91,38,'韭点半气象站','#123c36',700)}${t(64,137,23,'涨跌有冷暖，资金有风向','#667b73')}<rect x="54" y="182" width="972" height="617" rx="28" fill="white"/>${t(88,239,22,'每日 ETF 观测 · '+r.date+' · Asia/Shanghai','#667b73')}${t(88,301,35,f.name,'#123c36',700)}${t(88,343,24,f.code+' · '+(f.exchange==='SSE'?'沪市':'深市')+' · 交易所日披露口径','#667b73')}${t(88,412,24,'日披露份额','#667b73')}${t(88,477,57,amount(r.shares)+' 亿份','#123c36',700)}${t(88,544,24,'相邻交易日份额变化','#667b73')}${t(88,600,46,signedAmount(r.delta_shares)+' 亿份',r.delta_shares<0?'#187564':'#b84b35',650)}${t(88,667,24,finite(cashValue)?(nav?'按同日单位净值估算份额变动金额':'按收盘价估算净申赎'):'份额与金额分开观察','#667b73')}${t(88,728,finite(cashValue)?49:32,finite(cashValue)?signedAmount(cashValue)+' 亿元':'不由份额变化直接推断人民币金额',finite(cashValue)?(cashValue<0?'#187564':'#b84b35'):'#667b73',700)}${t(88,773,18,'比较前日 '+(r.previous_date||'缺失')+'；缺值显示 —，不填零。','#667b73')}${t(64,852,23,finite(cashValue)?(nav?'估算 = 相邻日份额差 × 同日单位净值':'估算 = 相邻日份额差 × 当日实际收盘价'):'本图展示日终披露份额及相邻日份额变化','#123c36',600)}${t(64,891,20,'不是现金流、成交额或特定机构交易。','#667b73')}${t(64,929,20,finite(cashValue)?(nav?'数据来源：交易所份额及基金法定单位净值披露。':'数据来源：沪深交易所官方日披露与日终行情。'):'数据来源：沪深交易所官方每日ETF规模披露。','#667b73')}${t(64,1007,25,'扫码查看该 ETF 与数据日','#123c36',650)}${t(64,1049,17,'ninghan-notbot.github.io/jiudianban-weather/','#667b73')}${t(64,1166,17,'仅供市场观察，不构成投资建议','#667b73')}${qrMarkup(shareURL(),790,934)}</g></svg>`;
+  return `<svg xmlns="http://www.w3.org/2000/svg" width="1080" height="1200" viewBox="0 0 1080 1200"><rect width="1080" height="1200" fill="#f5f8f0"/><g font-family="PingFang SC,Microsoft YaHei,Arial,sans-serif">${t(64,91,38,'韭点半气象站','#123c36',700)}${t(64,137,23,'涨跌有冷暖，资金有风向','#667b73')}${t(933,91,32,'NH','#123c36',700)}<rect x="54" y="182" width="972" height="617" rx="28" fill="white"/>${t(88,239,22,'每日 ETF 观测 · '+r.date+' · Asia/Shanghai','#667b73')}${t(88,301,35,f.name,'#123c36',700)}${t(88,343,24,f.code+' · '+(f.exchange==='SSE'?'沪市':'深市')+' · 交易所日披露口径','#667b73')}${t(88,412,24,'日披露份额','#667b73')}${t(88,477,57,amount(r.shares)+' 亿份','#123c36',700)}${t(88,544,24,'相邻交易日份额变化','#667b73')}${t(88,600,46,signedAmount(r.delta_shares)+' 亿份',r.delta_shares<0?'#187564':'#b84b35',650)}${t(88,667,24,finite(cashValue)?(nav?'按同日单位净值估算份额变动金额':'按收盘价估算净申赎'):'份额与金额分开观察','#667b73')}${t(88,728,finite(cashValue)?49:32,finite(cashValue)?signedAmount(cashValue)+' 亿元':'不由份额变化直接推断人民币金额',finite(cashValue)?(cashValue<0?'#187564':'#b84b35'):'#667b73',700)}${t(88,773,18,'比较前日 '+(r.previous_date||'缺失')+'；缺值显示 —，不填零。','#667b73')}${t(64,852,23,finite(cashValue)?(nav?'估算 = 相邻日份额差 × 同日单位净值':'估算 = 相邻日份额差 × 当日实际收盘价'):'本图展示日终披露份额及相邻日份额变化','#123c36',600)}${t(64,891,20,'不是现金流、成交额或特定机构交易。','#667b73')}${t(64,929,20,finite(cashValue)?(nav?'数据来源：交易所份额及基金法定单位净值披露。':'数据来源：沪深交易所官方日披露与日终行情。'):'数据来源：沪深交易所官方每日ETF规模披露。','#667b73')}${t(64,1007,25,'扫码查看该 ETF 与数据日','#123c36',650)}${t(64,1049,17,'ninghan-notbot.github.io/jiudianban-weather/','#667b73')}${t(64,1090,19,(state.scope==='core'?'核心 34 只':'全部 37 只')+' · '+(state.basket==='all'?'全部篮子':state.basket),'#667b73')}${t(64,1166,17,'仅供市场观察，不构成投资建议','#667b73')}${qrMarkup(shareURL(),790,934)}</g></svg>`;
  }
- function showShareCard(){try{const svg=shareSVG();if(svgURL)URL.revokeObjectURL(svgURL);svgURL=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));modalShare('每日观测图卡',`<p>数据日 ${esc(state.date)} · ${esc(state.selected)}。二维码在浏览器本地生成，指向当前 ETF 与日期，不向外部二维码服务发送链接。</p><img id="daily-card-image" src="${svgURL}" alt="${esc(state.date)} 每日ETF份额与估算图卡"><div class="share-tools"><a class="btn" id="download-daily-svg" href="${svgURL}" download="韭点半-${state.selected}-${state.date}.svg">下载 SVG</a><button class="btn" id="save-daily-png">生成 PNG</button></div><p>微信内可在生成 PNG 后长按保存图片；分享网页请点微信右上角“···”。</p>`);$('#download-daily-svg').addEventListener('click',()=>document.dispatchEvent(new CustomEvent('jdb:share')));$('#save-daily-png').addEventListener('click',()=>{const img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1200;canvas.getContext('2d').drawImage(img,0,0);canvas.toBlob(blob=>{if(!blob){toast('PNG生成失败，请使用SVG');return;}if(pngURL)URL.revokeObjectURL(pngURL);pngURL=URL.createObjectURL(blob);$('#daily-card-image').src=pngURL;const a=document.createElement('a');a.href=pngURL;a.download=`韭点半-${state.selected}-${state.date}.png`;a.click();document.dispatchEvent(new CustomEvent('jdb:share'));toast('PNG已生成，微信内也可长按图片保存');},'image/png');};img.onerror=()=>toast('图卡生成失败，请重试');img.src=svgURL;});}catch(e){toast(e.message);}}
+ function showWechatCard(svg){
+  const target=new URL(shareURL());
+  const endpoint=new URL('/public/share-card-hd.png','https://jiudianban-weather-test.jiudianban-market-weather.workers.dev');
+  endpoint.search=target.search;
+  const alt=esc(state.date+' · '+state.selected+' ETF 观测图卡');
+  modalShare('每日观测图卡',`<p id="daily-card-status" role="status">正在读取图卡…</p><img id="daily-card-image" alt="${alt}" hidden><p><a href="${esc(target.href)}">打开对应日期的基金页面</a></p>`);
+  const image=$('#daily-card-image'),status=$('#daily-card-status'),dialog=$('#share-dialog');
+  const active=()=>dialog.open&&image.isConnected;
+  const ready=message=>{if(active()){image.hidden=false;status.textContent=message;}};
+  async function usePreview(){
+   if(!active())return;
+   image.onload=null;image.onerror=null;
+   status.textContent='正在生成所选基金的本机预览…';
+   const source=new Image();
+   source.onload=()=>{
+    if(!active())return;
+    try{
+     const canvas=document.createElement('canvas');
+     canvas.width=1080;canvas.height=1200;
+     canvas.getContext('2d').drawImage(source,0,0);
+     image.onload=()=>ready('当前为本机预览，可尝试长按图片。若保存失败，可分享对应基金页面。');
+     image.onerror=failed;
+     image.src=canvas.toDataURL('image/png');
+    }catch{failed();}
+   };
+   function failed(){if(active())status.textContent='图卡暂时无法显示，可通过上方关闭按钮返回并复制观察链接。';}
+   source.onerror=failed;
+   source.src='data:image/svg+xml;charset=utf-8,'+encodeURIComponent(svg);
+  }
+  const timer=setTimeout(usePreview,12000);
+  dialog.addEventListener('close',()=>clearTimeout(timer),{once:true});
+  image.onload=()=>{clearTimeout(timer);ready('长按图片，可保存到相册或转发给朋友。');};
+  image.onerror=()=>{clearTimeout(timer);usePreview();};
+  image.referrerPolicy='no-referrer';
+  image.src=endpoint.href;
+ }
+ function showShareCard(){try{const svg=shareSVG();if(/MicroMessenger/i.test(navigator.userAgent)){showWechatCard(svg);return;}if(svgURL)URL.revokeObjectURL(svgURL);svgURL=URL.createObjectURL(new Blob([svg],{type:'image/svg+xml;charset=utf-8'}));modalShare('每日观测图卡',`<p>数据日 ${esc(state.date)} · ${esc(state.selected)}。二维码在浏览器本地生成，指向当前 ETF 与日期，不向外部二维码服务发送链接。</p><img id="daily-card-image" src="${svgURL}" alt="${esc(state.date)} 每日ETF份额与估算图卡"><div class="share-tools"><a class="btn" id="download-daily-svg" href="${svgURL}" download="韭点半-${state.selected}-${state.date}.svg">下载 SVG</a><button class="btn" id="save-daily-png">生成 PNG</button></div>`);$('#download-daily-svg').addEventListener('click',()=>document.dispatchEvent(new CustomEvent('jdb:share')));$('#save-daily-png').addEventListener('click',()=>{const img=new Image();img.onload=()=>{const canvas=document.createElement('canvas');canvas.width=1080;canvas.height=1200;canvas.getContext('2d').drawImage(img,0,0);canvas.toBlob(blob=>{if(!blob){toast('PNG生成失败，请使用SVG');return;}if(pngURL)URL.revokeObjectURL(pngURL);pngURL=URL.createObjectURL(blob);$('#daily-card-image').src=pngURL;const a=document.createElement('a');a.href=pngURL;a.download=`韭点半-${state.selected}-${state.date}.png`;a.click();document.dispatchEvent(new CustomEvent('jdb:share'));toast('PNG 已生成');},'image/png');};img.onerror=()=>toast('图卡生成失败，请重试');img.src=svgURL;});}catch(e){toast(e.message);}}
  $('#copy-link').addEventListener('click',copyLink);$('#share-page').addEventListener('click',sharePage);$('#share-card').addEventListener('click',showShareCard);$('#close-share').addEventListener('click',()=>$('#share-dialog').close());
 
  $('#cost-fund').addEventListener('change',renderModels);
