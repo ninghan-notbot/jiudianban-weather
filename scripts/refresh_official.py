@@ -5,34 +5,45 @@ from datetime import datetime,timedelta,timezone
 from pathlib import Path
 from urllib.parse import urlencode,urlsplit
 from tempfile import TemporaryDirectory
-import base64,hashlib,json,math,os,subprocess,sys,time
+import base64,hashlib,json,os,subprocess,sys,time
 from observation_transport import sync_extras
-from collection_windows import DAILY, SATURDAY, collection_mode, closed_sessions, light_window, scheduled_cutoff, market_gaps, merge_market_fields
+from collection_windows import (
+    DAILY, SATURDAY, SHANGHAI, closed_sessions, collection_mode, daily_target, exchange_sessions, light_window,
+    market_gaps, merge_market_fields, scheduled_cutoff, target_fault,
+)
+from projection_checks import (
+    AMOUNT, DAILY as DAILY_FILE, DATA_FILES, LEDGER, LONG, MONTHLY, OBSERVATIONS, daily_archive, finite,
+    monthly_projection, observation_projection, project_market_sections, share_history,
+)
+from verify_publication import natural_progress, original_upload, scheduled_attempt
+from public_projection_dates import Bounds
+from public_receipts import (
+    checked_ledger, confirmed_disclosure_wait, ledger_json, minute_proof_fields, receipt as checked_receipt,
+    run_meta, source_outcome, worker_outcome,
+)
+
 worker='https://jiudianban-weather-test.jiudianban-market-weather.workers.dev'
-public='https://ninghan-notbot.github.io/jiudianban-weather/'
 secret=os.environ['DAILY_INGEST_SECRET']
 if len(secret)<40:raise RuntimeError('The project sync secret is missing')
-now=datetime.now(timezone.utc);local=now.astimezone(timezone(timedelta(hours=8)))
+now=datetime.now(timezone.utc);local=now.astimezone(SHANGHAI)
 catalog=json.loads(Path('etf-catalog.json').read_text())['funds'];funds={f['code'] for f in catalog}
 assert len(funds)==37
 index_market={'000001':'sse','000300':'sse','000905':'sse','000852':'sse','000510':'sse','399001':'szse','399006':'szse'}
 blocked=set();outcomes=[]
 event=os.environ.get('GITHUB_EVENT_NAME');cron=os.environ.get('JDB_SCHEDULE','')
 intraday=collection_mode(event,cron)=='minute'
-market_first=sys.argv[1:]==['--market-first']
+options=sys.argv[1:]
+if options not in ([], ['--market-first'], ['--target-phase'], ['--finish-phase']):
+    raise SystemExit('Usage: refresh_official.py [--market-first|--target-phase|--finish-phase]')
+market_first=options==['--market-first']
+target_phase=options==['--target-phase']
+finish_phase=options==['--finish-phase']
+handoff=Path(os.environ.get('RUNNER_TEMP','.'))/'jiudianban-target-phase.json'
 if market_first and (intraday or event!='schedule'):sys.exit(0)
 market_receipt=Path('market-first-receipt.json')
 
 def atomic_json(file,data):
     path=Path(file);tmp=path.with_suffix(path.suffix+'.tmp');tmp.write_text(json.dumps(data,ensure_ascii=False,separators=(',',':')),encoding='utf-8');tmp.replace(path)
-
-def no_quotes(data):
-    forbidden={'close','ma60','bias_pct','estimated_net_yuan','pct_change'}
-    if isinstance(data,dict):
-        if forbidden.intersection(data):raise RuntimeError('Trading-information field reached the public daily projection')
-        for value in data.values():no_quotes(value)
-    elif isinstance(data,list):
-        for value in data:no_quotes(value)
 
 def source_failure(kind,**details):
     outcomes.append({'kind':kind,**details})
@@ -41,12 +52,12 @@ def quote_url(market,code,lookback=100):
     if market=='sse':return 'https://yunhq.sse.com.cn:32042/v1/sh1/dayk/'+code+'?'+urlencode({'select':'date,open,high,low,close,volume,amount','begin':-lookback,'end':-1})
     return 'https://www.szse.cn/api/market/ssjjhq/getHistoryData?'+urlencode({'marketId':'1','code':code,'cycleType':'32'})
 
-def request(url,dest,headers=None,body=None):
+def request(url,dest,headers=None,body=None,timeout=None):
     host=urlsplit(url).hostname
     if host in blocked:return 0
     # A slow optional market or evening source cannot consume the ETF collection window.
     short=(not headers and (market_first or (event=='schedule' and cron in DAILY and DAILY[cron][0]>=20)))
-    args=['curl','--silent','--show-error','--location','--connect-timeout','5' if short else '12','--max-time','12' if short else '40','--max-redirs','1','--output',str(dest),'--write-out','%{http_code}']
+    args=['curl','--silent','--show-error','--location','--connect-timeout','5' if short else '12','--max-time',str(timeout or (12 if short else 40)),'--max-redirs','1','--output',str(dest),'--write-out','%{http_code}']
     if headers:
         args=[x for x in args if x!='--location']
         args+=['--header','@'+str(headers)]
@@ -89,18 +100,12 @@ with TemporaryDirectory() as temp:
         status=request(worker+path+'?'+urlencode(params),dest,headers,file)
         try:body=json.loads(dest.read_bytes()) if status else {}
         except (ValueError,OSError):body={}
-        if not isinstance(body,dict):body={}
-        state=body.get('state') or ('private_validation_failed' if status else 'private_transport_unavailable')
-        fact={**params,'http':status,'state':state,'sha256':digest}
-        for key in ('source_sha256','verified_date','coverage','complete','observed_at','reported_period','changes'):
-            if key in body:fact[key]=body[key]
-        if 'market' in params and str(params['market']).startswith('nav_'):
-            fact['verified_from']=body.get('from');fact['verified_to']=body.get('to')
-        return fact
-    def ingest(file,market,**query):
+        return worker_outcome(params,status,body,digest,datetime.now(timezone.utc))
+    def ingest(file,market,*,target_date=None,**query):
         try:result=post_source(file,'/api/private/daily-ingest',{'market':market,**query})
         except (OSError,ValueError,TimeoutError) as error:
             result={'market':market,**query,'state':'private_ingest_unavailable','error_type':type(error).__name__}
+        if target_date is not None:result['target_date']=target_date
         outcomes.append(result)
         return result
     def observation(file,kind,**query):
@@ -112,9 +117,8 @@ with TemporaryDirectory() as temp:
         return json.loads(file.read_text())
     # Read the actual published last generation before making a new one. A run
     # may certify only a generation that an ordinary canonical URL really serves.
-    ledgerfile=Path('natural-run.v1.json');ledger=json.loads(ledgerfile.read_text()) if ledgerfile.exists() else {'schema_version':'jiudianban.natural-run.v1','runs':[]}
+    ledgerfile=Path('natural-run.v1.json');ledger=ledger_json(ledgerfile.read_bytes()) if ledgerfile.exists() else {'schema_version':'jiudianban.natural-run.v1','runs':[]}
     prior=ledger.get('runs',[])
-    files=('daily-data.v1.json','observations-data.v1.json','share-history.v1.json','month-end.v1.json')
     def run_info(run_id,attempt=None):
         if not str(run_id).isdigit() or not os.environ.get('GH_TOKEN'):return None
         gh_headers=temp/'github.headers'
@@ -123,68 +127,59 @@ with TemporaryDirectory() as temp:
         url='https://api.github.com/repos/'+os.environ['GITHUB_REPOSITORY']+'/actions/runs/'+str(run_id)
         if attempt:url+='/attempts/'+str(attempt)
         dest=temp/'github-run.json'
-        if request(url,dest,gh_headers)!=200:return None
+        if request(url,dest,gh_headers,timeout=8)!=200:return None
         try:
             obj=json.loads(dest.read_bytes())
-            return {**{k:obj[k] for k in ('event','run_attempt','head_branch','html_url','created_at','status','conclusion')},'id':str(obj['id'])}
+            return run_meta(obj,run_id,attempt)
         except (KeyError,TypeError,ValueError):return None
-    def scheduled_first(info,run_id):
-        return bool(info and info['id']==str(run_id) and info['event']=='schedule' and info['run_attempt']==1 and info['head_branch']=='main')
-    pending=[r for r in prior if r.get('proof_version')==2 and r.get('natural_eod_candidate') and not r.get('completed_run_api')]
-    # Until the normal collector has attested the previous generation, its canonical
-    # hashes must remain readable. The normal collector verifies these before writing.
-    if market_first and pending:
-        print('Market prepublication deferred until pending natural evidence is checked')
-        sys.exit(0)
-    served_hashes=None
-    for item in ([] if market_first else pending):
-        expected=item.get('expected_public_hashes',{})
-        if set(expected)!=set(files):continue
-        saved=item.get('actual_public_hashes') or {}
-        attested=bool(item.get('publication_verified_at') and saved.get('natural-run.v1.json') and all(saved.get(name)==expected[name] for name in files))
-        if not attested:
-            if served_hashes is None:
-                served_hashes={}
-                for name in files:
-                    dest=temp/('served-'+name)
-                    if request(public+name,dest)==200:served_hashes[name]=hashlib.sha256(dest.read_bytes()).hexdigest()
-            if served_hashes!=expected:continue
-        info=run_info(item['run_id'],1)
-        if scheduled_first(info,item['run_id']) and info['status']=='completed' and info['conclusion']=='success':
-            item['completed_run_api']=info
-            if not attested:item['publication_verified_at']=now.isoformat()
     attempt=int(os.environ.get('GITHUB_RUN_ATTEMPT','0'));run_id=os.environ.get('GITHUB_RUN_ID','')
-    api_proof=run_info(run_id)
-    cutoff=local
-    if event=='schedule' and cron in DAILY:
-        if not api_proof or not api_proof.get('created_at'):
-            raise RuntimeError('Cannot establish this scheduled run creation date')
-        cutoff=scheduled_cutoff(api_proof['created_at'],cron)
-    first=temp/'calendar.json'
-    for first_market,first_code in [('sse','000001'),('szse','399001')]:
-        try:
-            status=request(quote_url(first_market,first_code,320),first)
-            if status!=200:raise ValueError('no exchange response')
-            c=json.loads(first.read_bytes())
-            if first_market=='sse':
-                if c['code']!='000001':raise ValueError('unexpected calendar security')
-                calendar=[datetime.strptime(str(r[0]),'%Y%m%d').date().isoformat() for r in c['kline']]
-            else:
-                if str(c['code'])!='0' or c['data']['code']!='399001':raise ValueError('unexpected calendar security')
-                calendar=[datetime.strptime(r[0],'%Y-%m-%d').date().isoformat() for r in c['data']['picupdata']]
-            if not calendar or calendar!=sorted(set(calendar)):raise ValueError('invalid calendar')
-            break
-        except (ValueError,TypeError,KeyError,IndexError,OSError) as error:
-            source_failure('calendar_'+first_market,state='calendar_unavailable',error_type=type(error).__name__)
-    else:raise RuntimeError('Both official trading calendars unavailable; no invented weekday date')
-    eligible=closed_sessions(calendar,cutoff)
-    assert eligible
-    baseline=json.loads(Path('daily-data.v1.json').read_bytes())
+    minute_collect=intraday and attempt==1
+    baseline_files={file:Path(file).read_bytes() for file in DATA_FILES}
+    baseline_hashes={file:hashlib.sha256(content).hexdigest() for file,content in baseline_files.items()}
+    baseline=json.loads(baseline_files[DAILY_FILE])
+    identity={'run_id':run_id,'attempt':attempt,'event':event,'cron':cron,
+              'baseline_sha256':baseline_hashes}
+    if finish_phase:
+        handoff_bytes=handoff.read_bytes()
+        expected_handoff=handoff.with_suffix('.sha256').read_text().strip()
+        if hashlib.sha256(handoff_bytes).hexdigest()!=expected_handoff:
+            raise RuntimeError('Target collection handoff digest changed')
+        stage=json.loads(handoff_bytes)
+        if stage['identity']!=identity:
+            raise RuntimeError('Target collection handoff belongs to another run or archive')
+        api_proof,calendar=stage['run_api'],stage['calendar']
+        cutoff=datetime.fromisoformat(stage['cutoff'])
+        local=datetime.fromisoformat(stage['started'])
+        outcomes.extend(stage['outcomes'])
+    else:
+        api_proof=run_info(run_id,attempt) if attempt else run_info(run_id)
+        cutoff=local
+        if event=='schedule' and cron in DAILY:
+            if (not api_proof or api_proof['id']!=run_id or api_proof['run_attempt']!=attempt
+                    or api_proof['event']!='schedule' or api_proof['head_branch']!='main'):
+                raise RuntimeError('Cannot establish this scheduled run and attempt')
+            cutoff=scheduled_cutoff(api_proof['created_at'],cron)
+        def fetch_calendar(url):
+            file=temp/'official-sessions.json'
+            if request(url,file)!=200:
+                raise RuntimeError('Official SZSE session calendar unavailable')
+            return json.loads(file.read_bytes())
+        calendar=exchange_sessions(fetch_calendar,cutoff,local)
+    eligible,superseded,late_recovery=daily_target(
+        calendar,cutoff,local,baseline['latest_data_date'],cron if event=='schedule' else '',intraday)
     target=eligible[-1]
-    sweep=cron=='55 4 * * 1-5' or event!='schedule'
+    if finish_phase and (target!=stage['target'] or superseded!=stage['superseded'] or
+                         late_recovery!=stage['late_recovery']):
+        raise RuntimeError('Target collection handoff and official session disagree')
+    sweep=(cron=='55 4 * * 1-5' and not late_recovery) or event!='schedule'
     evening=event=='schedule' and cron in DAILY and DAILY[cron][0]>=20
-    gap_only=evening or (event=='schedule' and cron in SATURDAY)
-    superseded=not intraday and (target<baseline['latest_data_date'] or target<closed_sessions(calendar,local)[-1])
+    gap_only=evening or late_recovery or (event=='schedule' and cron in SATURDAY)
+    def collect_index(code,market):
+        file=temp/('index-'+code);lookback=300 if code=='000001' else 100
+        status=request(quote_url(market,code,lookback+20 if code=='000001' else lookback),file)
+        if status==200:ingest(file,market+'_prices',code=code,lookback=lookback)
+        else:source_failure(market+'_prices',code=code,http=status,state='source_unavailable')
+        return status==200
     if market_first and superseded:
         print('Market prepublication skipped for superseded target',target)
         sys.exit(0)
@@ -196,18 +191,17 @@ with TemporaryDirectory() as temp:
             except (RuntimeError,ValueError,OSError,KeyError) as error:
                 source_failure('market_turnover',date=target,state='source_unavailable',error_type=type(error).__name__)
         for code in sorted(missing):
-            market=index_market[code]
-            file=first if code==first_code else temp/('index-'+code)
-            status=200 if code==first_code else request(quote_url(market,code),file)
-            if status==200:ingest(file,market+'_prices',code=code,lookback=300 if code==first_code else 100)
-            else:source_failure(market+'_prices',code=code,http=status,state='source_unavailable')
+            collect_index(code,index_market[code])
         if turnover_needed or missing:
             incoming=snapshot('/api/private/daily-snapshot','market.json')
             if incoming.get('mode')!='public' or incoming.get('public_allowed') is not True or incoming.get('schema_version')!='jiudianban.daily.v1':
                 raise ValueError('not a public market projection')
-            no_quotes(incoming)
+            project_market_sections(incoming)
+            project_market_sections(baseline)
             merge_market_fields(baseline,incoming,index_market,target)
-            atomic_json('daily-data.v1.json',baseline)
+            daily_archive(baseline)
+            Bounds(target,closed_sessions(calendar,local)[-1],local.date().isoformat(),datetime.now(timezone.utc)).check(baseline,'daily')
+            atomic_json(DAILY_FILE,baseline)
         atomic_json(market_receipt,{'run_id':run_id,'attempt':attempt,'target':target,'source_outcomes':outcomes})
         sys.exit(0)
     market_checked=False
@@ -215,143 +209,222 @@ with TemporaryDirectory() as temp:
         early=json.loads(market_receipt.read_bytes())
         market_checked=(early.get('run_id'),early.get('attempt'),early.get('target'))==(run_id,attempt,target)
         if market_checked:outcomes.extend(early['source_outcomes'])
-    light=not intraday and event=='schedule' and light_window(cron,target,baseline,prior)
-    turnover_needed,missing_indices=market_gaps(baseline,target,index_market)
-    if not light and not superseded and not market_checked and (intraday or sweep or first_code in missing_indices):
-        ingest(first,first_market+'_prices',code=first_code,lookback=300)
-    if superseded:source_failure('daily_collection',date=target,state='superseded_window_preserved')
-    if light:source_failure('daily_collection',date=target,state='already_complete_recheck_at_1255')
-    if not intraday and not light and not superseded:
-        # Three actual market dates, not three calendar days: holiday-safe gap recovery.
-        # Earlier complete days are revisited by the 12:55 revision sweep.
-        by_day={d['date']:d for d in baseline['daily']}
-        repair_days=[target] if cron in SATURDAY else eligible[-3:]
-        for day in [d for d in repair_days if sweep or d==target or by_day.get(d,{}).get('all_summary',{}).get('shares_coverage')!=37]:
-            for market in ('sse','szse'):
-                coverage=by_day.get(day,{}).get('all_summary',{}).get('shares_coverage')
-                if gap_only and coverage==37:continue  # The 12:55 sweep still checks source revisions.
-                url=('https://query.sse.com.cn/commonQuery.do?'+urlencode({'isPagination':'true','pageHelp.pageSize':10000,'pageHelp.pageNo':1,'pageHelp.beginPage':1,'pageHelp.cacheSize':1,'pageHelp.endPage':1,'sqlId':'COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L','STAT_DATE':day}) if market=='sse' else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({'SHOWTYPE':'xlsx','CATALOGID':'scsj_fund_jjgm','TABKEY':'tab1','txtStart':day,'txtEnd':day,'jjlb':'ETF'}))
-                file=temp/(market+'-'+day);status=request(url,file)
-                if status==200:ingest(file,market,date=day)
-                else:source_failure(market,date=day,http=status,state='source_unavailable')
-                time.sleep(.5)
-            if day==target and (market_checked or (not sweep and not turnover_needed)):continue
-            try:outcomes.extend(sync_turnover_day(day,temp,request,ingest))
-            except (RuntimeError,ValueError,UnicodeError,KeyError) as exc:source_failure('market_turnover',date=day,state='validation_or_transport_failure',error_type=type(exc).__name__)
-        price_codes=(funds if sweep else set()) | (set() if market_checked else missing_indices)
-        for code in sorted(price_codes):
-            if code==first_code:continue
-            market=index_market.get(code) or ('szse' if code.startswith('15') else 'sse')
-            file=temp/(market+'-'+code);status=request(quote_url(market,code),file)
-            if status==200:ingest(file,market+'_prices',code=code,lookback=100)
-            else:source_failure(market+'_prices',code=code,http=status,state='source_unavailable')
+    light=not intraday and event=='schedule' and light_window(cron,target,baseline)
+    mode=('minute' if intraday else 'superseded_window' if superseded else 'late_daytime_recovery' if late_recovery
+          else 'complete_recheck' if light else 'full_daily')
+    full=not intraday and not light and not superseded
+    verify_current=evening and attempt==1 and scheduled_attempt(api_proof,run_id)
+    expected_core={f['code'] for f in catalog if f['core']}
+    by_day={day['date']:day for day in baseline['daily']}
+    if finish_phase and mode!=stage['mode']:
+        raise RuntimeError('Target collection handoff mode changed')
+
+    def collect_shares(day):
+        coverage=by_day.get(day,{}).get('all_summary',{}).get('shares_coverage')
+        if gap_only and coverage==37 and not (verify_current and day==target):
+            return
+        for market in ('sse','szse'):
+            url=('https://query.sse.com.cn/commonQuery.do?'+urlencode({
+                'isPagination':'true','pageHelp.pageSize':10000,'pageHelp.pageNo':1,'pageHelp.beginPage':1,
+                'pageHelp.cacheSize':1,'pageHelp.endPage':1,'sqlId':'COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L',
+                'STAT_DATE':day}) if market=='sse' else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({
+                'SHOWTYPE':'xlsx','CATALOGID':'scsj_fund_jjgm','TABKEY':'tab1','txtStart':day,'txtEnd':day,'jjlb':'ETF'}))
+            file=temp/(market+'-'+day);status=request(url,file)
+            if status==200:ingest(file,market,date=day)
+            else:source_failure('etf_shares',market=market,date=day,http=status,state='source_unavailable')
             time.sleep(.5)
-        # Statutory accounting unit NAV. Never send IOPV as NAV or relabel it close.
-        # SSE PCF is latest-only; PRE_TRADING_DAY is its NAV date. SZSE supplies
-        # a bounded dated disclosure table; the private adapter validates headers.
+
+    def collect_nav(codes):
+        # NAV uses statutory accounting disclosures. SSE PCF is latest-only and
+        # the SZSE workbook is validated against its dated bounded query.
         nav_to=cutoff.date().isoformat();nav_from=(cutoff.date()-timedelta(days=14)).isoformat()
-        nav_ready={r['code'] for r in by_day.get(target,{}).get('rows',[]) if r.get('nav_date')==target and type(r.get('unit_nav')) in (int,float) and r['unit_nav']>0}
-        for code in sorted(funds):
-            if gap_only and code in nav_ready:continue
-            sh=code.startswith('5')
-            url=('https://query.sse.com.cn/commonQuery.do?'+urlencode({'isPagination':'false','FUNDID2':code,'sqlId':'COMMON_SSE_CP_JJLB_ETFJJGK_GGSGSHQD_JBXX_C'}) if sh else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({'SHOWTYPE':'xlsx','CATALOGID':'1833','txtDmorjc':code,'txtKsrq':nav_from,'txtZzrq':nav_to,'TABKEY':'tab1'}))
+        for code in codes:
+            sh=code.startswith('5');market='nav_sse' if sh else 'nav_szse'
+            url=('https://query.sse.com.cn/commonQuery.do?'+urlencode({
+                'isPagination':'false','FUNDID2':code,'sqlId':'COMMON_SSE_CP_JJLB_ETFJJGK_GGSGSHQD_JBXX_C'})
+                if sh else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({
+                'SHOWTYPE':'xlsx','CATALOGID':'1833','txtDmorjc':code,'txtKsrq':nav_from,'txtZzrq':nav_to,'TABKEY':'tab1'}))
             file=temp/('nav-'+code);status=request(url,file)
             if status==200:
-                try:ingest(file,'nav_sse' if sh else 'nav_szse',code=code,**{'from':nav_from,'to':nav_to})
-                except (RuntimeError,ValueError) as exc:source_failure('nav',code=code,state='disclosure_validation_failed',error_type=type(exc).__name__)
-            else:source_failure('nav',code=code,http=status,state='source_unavailable')
+                ingest(file,market,code=code,target_date=target,**{'from':nav_from,'to':nav_to})
+            else:
+                source_failure('nav',market=market,code=code,target_date=target,http=status,state='source_unavailable')
             time.sleep(.5)
-    published=json.loads(Path('observations-data.v1.json').read_text()) if Path('observations-data.v1.json').exists() else {}
-    if Path('month-end.v1.json').exists():published['month_end']={'last':json.loads(Path('month-end.v1.json').read_text()).get('last')}
-    # Auxiliary source failure never replaces a last-good module with fabricated empties.
+
+    if full and not finish_phase:
+        nav_ready={row['code'] for row in by_day.get(target,{}).get('rows',[])
+                   if row.get('nav_date')==target and finite(row.get('unit_nav')) and row['unit_nav']>0}
+        nav_codes=[code for code in sorted(funds)
+                   if not gap_only or code not in nav_ready or (verify_current and code in expected_core)]
+        shares_due=not gap_only or by_day.get(target,{}).get('all_summary',{}).get('shares_coverage')!=37 or verify_current
+        announce=target_phase and attempt==1 and scheduled_attempt(api_proof,run_id) and (shares_due or bool(nav_codes))
+        marker=f'{run_id}/{attempt}/{target}/{mode}/{local.isoformat()}'
+        if announce:
+            print('::notice title=Jiudianban ETF collection started::'+marker,flush=True)
+        try:
+            if shares_due:collect_shares(target)
+            collect_nav(nav_codes)
+        finally:
+            if announce:
+                print('::notice title=Jiudianban ETF collection ended::'+marker,flush=True)
+    if target_phase:
+        atomic_json(handoff,{'identity':identity,'run_api':api_proof,'calendar':calendar,
+                             'cutoff':cutoff.isoformat(),'started':local.isoformat(),'outcomes':outcomes,
+                             'target':target,'superseded':superseded,'late_recovery':late_recovery,'mode':mode})
+        handoff.with_suffix('.sha256').write_text(hashlib.sha256(handoff.read_bytes()).hexdigest())
+        sys.exit(0)
+
+    turnover_needed,missing_indices=market_gaps(baseline,target,index_market)
+    if superseded:source_failure('daily_collection',date=target,state='superseded_window_preserved')
+    if light:source_failure('daily_collection',date=target,state='already_complete_recheck_at_1255')
+    if late_recovery:source_failure('daily_collection',date=target,state='late_daytime_recovery')
+    if full:
+        # Target disclosures already ran. Historical repair and market-only work
+        # must not be interpreted as the active target collection step.
+        repair_days=[target] if cron in SATURDAY else eligible[-3:]
+        for day in repair_days:
+            if day!=target and (sweep or by_day.get(day,{}).get('all_summary',{}).get('shares_coverage')!=37):
+                collect_shares(day)
+            if day==target and (market_checked or (not sweep and not turnover_needed)):continue
+            try:outcomes.extend(sync_turnover_day(day,temp,request,ingest))
+            except (RuntimeError,ValueError,UnicodeError,KeyError) as exc:
+                source_failure('market_turnover',date=day,state='validation_or_transport_failure',error_type=type(exc).__name__)
+    if full:
+        price_codes=(funds if sweep else set()) | (set() if market_checked else missing_indices)
+        if sweep and not market_checked:
+            price_codes.add('000001')
+        for code in sorted(price_codes):
+            market=index_market.get(code) or ('szse' if code.startswith('15') else 'sse')
+            collect_index(code,market)
+            time.sleep(.5)
+    elif minute_collect and not market_checked:
+        if not collect_index('000001','sse'):
+            collect_index('399001','szse')
+    published=json.loads(baseline_files[OBSERVATIONS])
+    old_long=json.loads(baseline_files[LONG])
+    old_monthly=json.loads(baseline_files[MONTHLY])
+    published_observations={**published,'month_end':{'last':old_monthly.get('last')}}
     try:
-        if not light and not superseded and (intraday or sweep):outcomes.extend(sync_extras(eligible[-1],local.date().isoformat(),sorted(funds),temp,request,observation,published,intraday_only=intraday))
-    except (RuntimeError,ValueError,UnicodeError,KeyError) as exc:source_failure('auxiliary',state='validation_or_transport_failure',error_type=type(exc).__name__)
-    daily_fresh=True;long_fresh=True;observations_fresh=True
-    if not intraday and not light and not superseded:
+        if not light and not superseded and (minute_collect or (not intraday and sweep)):
+            outcomes.extend(sync_extras(target,local.date().isoformat(),sorted(funds),temp,request,observation,
+                                       published_observations,intraday_only=intraday))
+    except (RuntimeError,ValueError,UnicodeError,KeyError) as exc:
+        source_failure('auxiliary',state='validation_or_transport_failure',error_type=type(exc).__name__)
+    data,long,observations,monthly=baseline,old_long,published,old_monthly
+    validation_failed=False
+    def check_dates(projection,kind):
+        checked_now=datetime.now(timezone.utc)
+        checked_local=checked_now.astimezone(SHANGHAI)
+        bounds=Bounds(target,closed_sessions(calendar,checked_local)[-1],
+                      max(day for day in calendar if day<=checked_local.date().isoformat()),checked_now)
+        bounds.check(projection,kind)
+
+    if full or minute_collect:
+        component='daily_snapshot' if full else 'observations'
         try:
-            data=snapshot('/api/private/daily-snapshot','daily.json')
-            assert data['schema_version']=='jiudianban.daily.v1' and data['mode']=='public' and data['public_allowed'] is True
-            assert len(data['catalog'])==37 and len(data['daily'][-1]['rows'])==37
-            latest=data['daily'][-1];assert latest['all_summary']['shares_coverage']==37
-            assert {r['date'] for r in latest['rows']}=={data['latest_data_date']}
-            assert {r['code'] for r in latest['rows']}==funds and {r['code'] for r in data['catalog']}==funds
-            assert all(type(r.get('shares')) is int and r['shares']>=0 for r in latest['rows'])
-            no_quotes(data)
-            if len(eligible)>=2 and data['latest_data_date']<eligible[-2]:source_failure('etf_shares',date=target,state='incomplete_preserve_last_good')
-            if not baseline['latest_data_date']<=data['latest_data_date']<=target:
-                raise ValueError('snapshot share date outside window')
-            # A later partial source response must preserve market data already published this window.
-            latest_market={'market_brief':baseline.get('market_brief'),'market_turnover':baseline.get('market_turnover')}
-            merge_market_fields(latest_market,data,index_market,target)
-            data.update({k:v for k,v in latest_market.items() if v})
-            atomic_json('daily-data.v1.json',data)
-        except (RuntimeError,OSError,ValueError,KeyError,TypeError,IndexError,AssertionError) as error:
-            data=baseline;latest=data['daily'][-1];daily_fresh=False
-            source_failure('daily_snapshot',state='preserved_last_good',error_type=type(error).__name__)
-        try:
-            long=snapshot('/api/private/daily-snapshot?section=share_history','share-history.json')
-            if long['coverage']['days']<260 or long['coverage']['to']!=data['latest_data_date'] or long['coverage']['expected_funds']!=37:
-                raise ValueError('incomplete year of ETF disclosures')
-            no_quotes(long)
-            atomic_json('share-history.v1.json',long)
-        except (RuntimeError,OSError,ValueError,KeyError,TypeError):
-            long=json.loads(Path('share-history.v1.json').read_bytes())
-            if long['coverage']['days']<260 or long['coverage']['expected_funds']!=37:raise RuntimeError('No valid previous long share history')
-            long_fresh=False;source_failure('share_history',state='preserved_last_good')
+            if full:
+                data=snapshot('/api/private/daily-snapshot','daily.json')
+                if not baseline['latest_data_date']<=data['latest_data_date']<=target:
+                    raise ValueError('Snapshot share date is outside the authorized window')
+                project_market_sections(data)
+                latest_market={'market_brief':baseline.get('market_brief'),'market_turnover':baseline.get('market_turnover')}
+                project_market_sections(latest_market)
+                merge_market_fields(latest_market,data,index_market,target)
+                # Assign both keys even when there is no accepted section.
+                data.update(latest_market)
+                daily_archive(data,catalog,baseline,eligible)
+                check_dates(data,'daily')
+                component='share_history'
+                long=snapshot('/api/private/daily-snapshot?section=share_history','share-history.json')
+                share_history(long,data,old_long)
+                check_dates(long,'long')
+            component='observations'
+            observations=snapshot('/api/private/observation-snapshot','observations.json')
+            # Only the separately checked long projection supplies this section.
+            observations['etf_analysis']=long
+            observation_projection(observations,published)
+            check_dates(observations,'observations')
+            if full and sweep:
+                component='month_end'
+                monthly=snapshot('/api/private/observation-snapshot?section=month_end','month-end.json')
+                monthly_projection(monthly,old_monthly)
+                check_dates(monthly,'monthly')
+        except (RuntimeError,OSError,ValueError,KeyError,TypeError,IndexError,AttributeError,ArithmeticError,AssertionError) as error:
+            data,long,observations,monthly=baseline,old_long,published,old_monthly
+            validation_failed=True
+            source_failure(component,date=target,state='preserved_last_good',error_type=type(error).__name__)
+            print('Projection replacement rejected:',component,type(error).__name__,str(error),flush=True)
+    def archive_facts(projection):
+        observed_day=projection['latest_data_date']
+        latest=projection['daily'][-1]
+        core_rows=[row for row in latest['rows'] if row['code'] in expected_core]
+        shares_count=latest['all_summary']['shares_coverage']
+        return observed_day,shares_count,core_rows,latest['core_summary']['delta_coverage'],latest['core_summary']['nav_estimate_coverage']
+
+    observed_day,shares_count,core_rows,delta_count,nav_count=archive_facts(data)
+    missing_nav={row['code'] for row in core_rows if observed_day!=target or row.get(AMOUNT) is None}
+    fault=validation_failed or any(target_fault(item,target,expected_core) for item in outcomes)
+    waiting=confirmed_disclosure_wait(outcomes,target,observed_day,missing_nav)
+    complete=observed_day==target and nav_count==34 and delta_count==34
+    if not full:
+        collection_status='failed' if validation_failed else 'skipped'
+    elif fault or (not complete and not waiting):
+        collection_status='failed'
     else:
-        data=json.loads(Path('daily-data.v1.json').read_text());latest=data['daily'][-1]
-        long=json.loads(Path('share-history.v1.json').read_text())
-    try:
-        observations=({k:v for k,v in published.items() if k!='month_end'} if superseded or light
-                      else snapshot('/api/private/observation-snapshot','observations.json'))
-        if observations.get('mode')!='public' or observations.get('public_allowed') is not True:raise ValueError('not a public observation projection')
-        no_quotes(observations)
-    except (RuntimeError,OSError,ValueError,KeyError,TypeError):
-        if published.get('mode')!='public' or published.get('public_allowed') is not True:raise RuntimeError('No valid previous observation projection')
-        observations={k:v for k,v in published.items() if k!='month_end'}
-        observations_fresh=False;source_failure('observations',state='preserved_last_good')
-    no_quotes(observations);no_quotes(long)
-    observations['etf_analysis']=long
-    atomic_json('observations-data.v1.json',observations)
-    if not intraday and not light and not superseded and sweep:
-        try:
-            monthly=snapshot('/api/private/observation-snapshot?section=month_end','month-end.json')
-            old=json.loads(Path('month-end.v1.json').read_bytes()) if Path('month-end.v1.json').exists() else {'rows':[]}
-            periods=[r['period'] for r in monthly['rows']]
-            old_periods={r['period'] for r in old['rows']}
-            if (monthly.get('frequency')!='monthly' or not periods or periods!=sorted(set(periods))
-                    or monthly.get('first')!=periods[0] or monthly.get('last')!=periods[-1]
-                    or not old_periods.issubset(periods)):
-                raise ValueError('monthly coverage regression')
-            atomic_json('month-end.v1.json',monthly)
-        except (RuntimeError,OSError,ValueError,KeyError,TypeError):source_failure('month_end',state='preserved_last_good')
-    observed_day=data['latest_data_date'];expected_core={f['code'] for f in catalog if f['core']}
-    core_rows=[r for r in latest['rows'] if r['code'] in expected_core]
-    prev=calendar[calendar.index(observed_day)-1] if observed_day in calendar and calendar.index(observed_day)>0 else None
-    def actual_amount(x):return type(x) in (int,float) and math.isfinite(x)
-    delta_count=sum(r.get('previous_date')==prev and prev is not None and r.get('continuous') is True and type(r.get('previous_shares')) is int and r['shares']-r['previous_shares']==r.get('delta_shares') for r in core_rows)
-    nav_count=sum(r.get('nav_date')==observed_day and r.get('nav_source_id')==('official_sse_nav' if r['code'].startswith('5') else 'official_szse_nav') and actual_amount(r.get('unit_nav')) and r['unit_nav']>0 and actual_amount(r.get('nav_estimated_share_change_yuan')) for r in core_rows)
-    def verified_upload(r,states):
-        return r.get('http')==200 and r.get('state') in states and r.get('source_sha256')==r.get('sha256') and bool(r.get('sha256'))
-    source_proofs={m:any(r.get('market')==m and r.get('date')==observed_day and r.get('verified_date')==observed_day and r.get('coverage')==n and verified_upload(r,('stored','already_stored')) for r in outcomes) for m,n in [('sse',21),('szse',16)]}
-    nav_proofs={r['code'] for r in outcomes if r.get('market') in ('nav_sse','nav_szse') and verified_upload(r,('stored_nav','already_stored_nav')) and observed_day in (r.get('verified_from'),r.get('verified_to'))}
-    natural=bool(not intraday and event=='schedule' and attempt==1 and scheduled_first(api_proof,run_id) and not superseded and daily_fresh and long_fresh and observations_fresh and observed_day==target and all(source_proofs.values()) and len(expected_core)==34 and delta_count==34 and nav_count==34 and expected_core.issubset(nav_proofs))
-    hashes={f:hashlib.sha256(Path(f).read_bytes()).hexdigest() for f in files}
-    receipt={'proof_version':2,'run_id':run_id,'run_attempt':attempt,'event':event,'schedule':os.environ.get('JDB_SCHEDULE'),'run_api':api_proof,'natural_eod_candidate':natural,'executed_at':now.isoformat(),'execution_date_shanghai':local.date().isoformat(),'source_calendar_latest':calendar[-1],'latest_completed_market_date':target,'scheduled_cutoff_shanghai':cutoff.isoformat(),'collection_mode':'minute' if intraday else 'superseded_window' if superseded else 'complete_recheck' if light else 'full_daily','share_date':observed_day,'same_date_fund_coverage':latest['all_summary']['shares_coverage'],'core_delta_coverage':delta_count,'core_nav_coverage':nav_count,'verified_market_uploads':source_proofs,'same_day_core_nav_uploads':len(expected_core&nav_proofs),'public_daily_sha256':hashes['daily-data.v1.json'],'expected_public_hashes':hashes,'publication_verified_at':None,'source_outcomes':outcomes}
+        collection_status='complete' if complete else 'waiting_disclosure'
+    minute_changed=minute_collect and not validation_failed and observations!=published
+    if collection_status=='failed':
+        # No projection has been staged yet. The diagnostic receipt publishes
+        # only the prior generation's hashes, even when a new snapshot was valid.
+        observed_day,shares_count,core_rows,delta_count,nav_count=archive_facts(baseline)
+        print('Dated collection failed; preserving the exact bound baseline projections',flush=True)
+    elif full or minute_changed:
+        if full:
+            atomic_json(DAILY_FILE,data)
+            atomic_json(LONG,long)
+            if sweep:atomic_json(MONTHLY,monthly)
+        atomic_json(OBSERVATIONS,observations)
+    outcomes=[source_outcome(outcome) for outcome in outcomes]
+    source_proofs={market:any(row.get('market')==market and row.get('date')==observed_day
+                              and row.get('verified_date')==observed_day and row.get('coverage')==count
+                              and original_upload(row,('stored','already_stored')) for row in outcomes)
+                   for market,count in [('sse',21),('szse',16)]}
+    nav_rows={row['code']:row for row in core_rows if row.get('nav_date')==observed_day}
+    nav_proofs={row['code'] for row in outcomes if row.get('market') in ('nav_sse','nav_szse')
+                and original_upload(row,('stored_nav','already_stored_nav'))
+                and observed_day in (row.get('verified_from'),row.get('verified_to'))
+                and nav_rows.get(row['code'],{}).get('nav_source_sha256')==row['sha256']}
+    natural=bool(full and collection_status=='complete' and event=='schedule' and attempt==1
+                 and scheduled_attempt(api_proof,run_id) and not late_recovery and all(source_proofs.values())
+                 and len(expected_core)==34 and expected_core.issubset(nav_proofs))
+    hashes={file:hashlib.sha256(Path(file).read_bytes()).hexdigest() for file in DATA_FILES}
+    receipt={'proof_version':2,'run_id':run_id,'run_attempt':attempt,'event':event,'schedule':cron,'run_api':api_proof,
+             'natural_eod_candidate':natural,'executed_at':local.astimezone(timezone.utc).isoformat(),
+             'execution_date_shanghai':local.date().isoformat(),'source_calendar_latest':closed_sessions(calendar,local)[-1],
+             'latest_completed_market_date':target,'scheduled_cutoff_shanghai':cutoff.isoformat(),
+             'collection_mode':mode,'collection_status':collection_status,'share_date':observed_day,
+             'same_date_fund_coverage':shares_count,'core_delta_coverage':delta_count,
+             'core_nav_coverage':nav_count,'verified_market_uploads':source_proofs,'same_day_core_nav_uploads':len(nav_proofs),
+             'public_daily_sha256':hashes[DAILY_FILE],'expected_public_hashes':hashes,
+             'publication_verified_at':None,'source_outcomes':outcomes}
+    if collection_status=='failed':
+        if hashes!=baseline_hashes:
+            raise RuntimeError('A failed run cannot publish changed projection bytes')
+        receipt['preserved_baseline_hashes']=baseline_hashes
+    if minute_changed:
+        receipt['prior_observations_sha256']=baseline_hashes[OBSERVATIONS]
+    checked_receipt(receipt)
+    if minute_changed:
+        ledger['minute_publication']=minute_proof_fields(receipt)
+        checked_ledger(ledger)
+        atomic_json(LEDGER,ledger)
     if not intraday:
-        prior=[r for r in prior if (r.get('run_id'),r.get('run_attempt'))!=(run_id,attempt)]
+        prior=[row for row in prior if (row.get('run_id'),row.get('run_attempt'))!=(run_id,attempt)]
         prior.append(receipt)
-    ledger['runs']=prior[-64:]
-    valid=[r for r in ledger['runs'] if r.get('proof_version')==2 and r.get('natural_eod_candidate') and r.get('publication_verified_at') and scheduled_first(r.get('completed_run_api'),r['run_id']) and r['completed_run_api']['status']=='completed' and r['completed_run_api']['conclusion']=='success']
-    source_days=sorted({r['share_date'] for r in valid})
-    required=[d for d in calendar if d<=max(source_days,default='')][-3:]
-    matched=[];previous_execution=''
-    for day in required:
-        candidates=sorted((r for r in valid if r['share_date']==day and r['execution_date_shanghai']>previous_execution),key=lambda r:r['execution_date_shanghai'])
-        if not candidates:break
-        item=candidates[0];previous_execution=item['execution_date_shanghai'];matched.append({'share_date':day,'execution_date_shanghai':previous_execution,'run_id':item['run_id']})
-    ledger['acceptance']={'state':'PASS' if len(matched)==3 else 'OBSERVING','required_consecutive_market_dates':3,'verified_market_dates':source_days,'distinct_execution_dates':sorted({r['execution_date_shanghai'] for r in valid}),'matched_natural_runs':matched,'basis':'Dated first-attempt exchange and NAV receipts, successful completed-run API and canonical files; three ascending market/execution pairs.'}
-    atomic_json('natural-run.v1.json',ledger)
+        ledger['runs']=prior[-64:]
+        ledger['acceptance']=natural_progress(ledger['runs'],calendar,run_info)
+        checked_ledger(ledger)
+        atomic_json(LEDGER,ledger)
     Path('run-receipt.json').write_text(json.dumps(receipt,ensure_ascii=False,indent=2))
-    print('Validated',data['latest_data_date'],'37 same-date shares; NAV coverage',receipt['core_nav_coverage'],'natural acceptance',ledger['acceptance']['state'])
+    print('Validated',observed_day,'37 same-date shares; NAV coverage',nav_count,
+          'collection',collection_status,'natural acceptance',ledger['acceptance']['state'])
