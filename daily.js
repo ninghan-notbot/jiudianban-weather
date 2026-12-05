@@ -48,33 +48,91 @@
   const coverage=key==='shares'?group?.shares_coverage:group?.delta_coverage;
   return group?.expected>0&&coverage===group.expected?group[key]:null;
  }
+ // Calendar dates and disclosed prior shares are authoritative, including the first visible day.
+ function comparableRows(day){
+  const result=new Map(),dates=state.data.calendar.dates;
+  if(!day)return result;
+  const index=dates.indexOf(day.date),prevDate=index>0?dates[index-1]:state.data.calendar.previous_for_first;
+  if(index<0||!prevDate||prevDate>=day.date||day.previous_date!==prevDate)return result;
+  function uniqueRows(rows){
+   const found=new Map();
+   for(const row of rows)found.set(row.code,found.has(row.code)?null:row);
+   return found;
+  }
+  const prior=state.data.daily.find(d=>d.date===prevDate);
+  if(index>0&&!prior)return result;
+  const priorRows=prior?uniqueRows(prior.rows):null;
+  for(const [code,r] of uniqueRows(day.rows)){
+   if(!r||r.date!==day.date||r.previous_date!==prevDate||r.continuous!==true||
+      !finite(r.shares)||r.shares<0||!finite(r.previous_shares)||r.previous_shares<0||
+      r.delta_shares!==r.shares-r.previous_shares)continue;
+   if(priorRows){
+    const prev=priorRows.get(code);
+    if(prev?.date!==prevDate||prev.shares!==r.previous_shares)continue;
+   }
+   result.set(code,r);
+  }
+  return result;
+ }
+ function shareChange(pairs,codes,expected){
+  const members=new Set(codes);
+  let previous=0,delta=0,covered=0;
+  for(const code of members){
+   const row=pairs.get(code);
+   if(row){previous+=row.previous_shares;delta+=row.delta_shares;covered++;}
+  }
+  const complete=members.size>0&&members.size===expected&&covered===expected;
+  return {covered,delta:complete?delta:null,pct:complete&&previous>0?100*delta/previous:null};
+ }
+ const percent=value=>finite(value)?signed(value)+'%':'—';
+ const shareUnits=value=>finite(value)?signedAmount(value)+' 亿份':'—';
+ const changeCell=c=>`<strong class="change-pct ${tone(c.pct)}">${percent(c.pct)}</strong><small class="change-units ${tone(c.delta)}">${shareUnits(c.delta)}</small>`;
  function summary(day){return state.scope==='core'?day?.core_summary:day?.all_summary;}
  function renderOverview(day){
   const s=summary(day),scope=state.scope==='core'?'核心 34 只':'全部 37 只',dayAmount=finite(cash(s));
   const card=(label,value,unit,meta,highlight=false,cls='')=>`<article class="kpi${highlight?' highlight':''}"><div class="label">${label}</div><div><strong class="${cls}">${value}</strong><span class="unit">${unit}</span></div><div class="meta">${meta}</div></article>`;
-  $('#kpis').innerHTML=card(state.amountKind==='nav'?'份额变动金额估算（净值）':'净申赎金额估算',signedAmount(cash(s)),'亿元',`${scope} · 同日份额差及计价 ${cashCoverage(s)??0}/${s?.expected??(state.scope==='core'?34:37)} 只<br>${state.amountKind==='nav'?'份额差 × 同日单位净值':'份额差 × 当日收盘价'}；估算不等于现金流。`,true)+card('日披露份额合计',amount(aggregateValue(s,'shares')),'亿份',`${scope} · 本日份额 ${s?.shares_coverage??0}/${s?.expected??(state.scope==='core'?34:37)} 只`)+card('相邻交易日份额变化',signedAmount(aggregateValue(s,'delta_shares')),'亿份',`可比前值 ${s?.delta_coverage??0}/${s?.expected??(state.scope==='core'?34:37)} 只 · 不跨缺失交易日`,false,tone(s?.delta_shares));
-  if(!dayAmount)$('#kpis').innerHTML=card('日披露份额合计',amount(aggregateValue(s,'shares')),'亿份',`${scope} · 本日份额 ${s?.shares_coverage??0}/${s?.expected??34} 只`,true)+card('相邻交易日份额变化',signedAmount(aggregateValue(s,'delta_shares')),'亿份',`可比前值 ${s?.delta_coverage??0}/${s?.expected??34} 只；缺值不填零`,false,tone(s?.delta_shares))+card('同日份额覆盖',String(s?.shares_coverage??0),'只',`目标 ${s?.expected??34} 只；份额不是人民币金额`);
+  const codes=state.data.catalog.filter(f=>state.scope==='all'||f.core).map(f=>f.code),expected=s?.expected??codes.length;
+  const change=shareChange(comparableRows(day),codes,expected);
+  const changeCard=card('较上一交易日变化',percent(change.pct),'',`<span class="${tone(change.delta)}">${shareUnits(change.delta)}</span>`,false,tone(change.pct));
+  $('#comparison-coverage').textContent=scope+' · 可比前值 '+change.covered+'/'+expected+' 只'+(day?.previous_date?' · 比较前日 '+day.previous_date:'')+'。';
+  $('#kpis').innerHTML=card(state.amountKind==='nav'?'份额变动金额估算（净值）':'净申赎金额估算',signedAmount(cash(s)),'亿元',`${scope} · 同日份额差及计价 ${cashCoverage(s)??0}/${s?.expected??(state.scope==='core'?34:37)} 只<br>${state.amountKind==='nav'?'份额差 × 同日单位净值':'份额差 × 当日收盘价'}；估算不等于现金流。`,true)+card('日披露份额合计',amount(aggregateValue(s,'shares')),'亿份',`${scope} · 本日份额 ${s?.shares_coverage??0}/${s?.expected??(state.scope==='core'?34:37)} 只`)+changeCard;
+  if(!dayAmount)$('#kpis').innerHTML=card('日披露份额合计',amount(aggregateValue(s,'shares')),'亿份',`${scope} · 本日份额 ${s?.shares_coverage??0}/${expected} 只`,true)+changeCard+card('同日份额覆盖',String(s?.shares_coverage??0),'只',`目标 ${expected} 只；份额不是人民币金额`);
   const members=state.data.catalog.filter(f=>state.scope==='all'||f.core).map(f=>({fund:f,value:rowCash(rowFor(day,f.code))})).filter(f=>finite(f.value)).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)).slice(0,3);
   $('#focus').hidden=!dayAmount||cashCoverage(s)!==s?.expected||!members.length;
   $('#focus-list').innerHTML=members.map(({fund,value})=>`<button class="focus-fund" data-fund="${esc(fund.code)}"><span>${esc(fund.name)}<small>${esc(fund.code)}</small></span><strong class="${tone(value)}">${signedAmount(value)} 亿元</strong></button>`).join('');
   const rows=state.data.daily.filter(d=>d.date<=state.date).slice(-20).map(d=>({date:d.date,estimated_net_yuan:cash(summary(d)),delta_shares:aggregateValue(summary(d),'delta_shares')}));
   $('#trend-title').textContent='每日 ETF 份额变化';$('#trend-note').textContent=scope+' · 相邻交易日份额差，单位为亿份。';$('#trend-chart').innerHTML=chart(rows,'delta_shares',{bars:true,unit:'亿份'});$('#trend-range').textContent=rows.length?rows[0].date.slice(5)+' — '+rows.at(-1).date.slice(5):'无日期';
-  $('#breadth').innerHTML=s?`<div class="breadth-row"><span>增加</span><strong class="up">${s.rising}</strong></div><div class="breadth-row"><span>减少</span><strong class="down">${s.falling}</strong></div><div class="breadth-row"><span>不变</span><strong class="neutral">${s.unchanged}</strong></div><div class="breadth-bar">${[[s.rising,'#c86750'],[s.falling,'#328778'],[s.unchanged,'#acb99c'],[s.expected-s.delta_coverage,'#dbe2d6']].map(([n,c])=>`<span style="width:${n/s.expected*100}%;background:${c}"></span>`).join('')}</div><p class="caption">${scope} · 份额可比 ${s.delta_coverage}/${s.expected} 只${s.expected>s.delta_coverage?' · 缺可比 '+(s.expected-s.delta_coverage)+' 只':''}</p>`:empty('该日没有样本，份额分布不填零。');
+  $('#breadth').innerHTML=s?`<div class="breadth-row"><span>增加</span><strong class="up">${s.rising}</strong></div><div class="breadth-row"><span>减少</span><strong class="down">${s.falling}</strong></div><div class="breadth-row"><span>不变</span><strong class="neutral">${s.unchanged}</strong></div><div class="breadth-bar">${[[s.rising,'#c86750'],[s.falling,'#328778'],[s.unchanged,'#acb99c'],[s.expected-s.delta_coverage,'#dbe2d6']].map(([n,c])=>`<span style="width:${n/s.expected*100}%;background:${c}"></span>`).join('')}</div><p class="caption">${scope}${s.expected>s.delta_coverage?' · 部分基金缺少前值':''}</p>`:empty('该日没有样本，份额分布不填零。');
  }
- function renderBaskets(day){const dayAmount=finite(cash(summary(day)));$('#basket-grid').innerHTML=state.data.baskets.map(b=>{const r=day?.baskets.find(x=>x.name===b.name);return `<button class="basket-card" data-basket="${esc(b.name)}" aria-pressed="${state.basket===b.name}"><span class="basket-top"><strong>${esc(b.name)}</strong><span>${b.codes.length} 只</span></span><span class="basket-value ${tone(dayAmount?cash(r):aggregateValue(r,'delta_shares'))}">${signedAmount(dayAmount?cash(r):aggregateValue(r,'delta_shares'))}<small>${dayAmount?'亿元':'亿份'}</small></span><p>份额变化 ${signedAmount(aggregateValue(r,'delta_shares'))} 亿份<br>${dayAmount?'金额覆盖 '+(cashCoverage(r)??0)+'/'+b.codes.length+' · ':''}份额 ${r?.shares_coverage??0}/${b.codes.length}</p></button>`;}).join('');}
+ function renderBaskets(day){
+  const pairs=comparableRows(day),catalog=new Map(state.data.catalog.map(f=>[f.code,f]));
+  $('#basket-grid').innerHTML=state.data.baskets.map(b=>{
+   const members=[...new Set(b.codes)],codes=members.filter(code=>state.scope==='all'||catalog.get(code)?.core!==false);
+   const known=members.every(code=>catalog.has(code));
+   const r=day?.baskets.find(x=>x.name===b.name),fullBasket=codes.length===members.length;
+   const change=shareChange(pairs,codes,known?(fullBasket?(r?.expected??codes.length):codes.length):undefined);
+   const values=codes.map(code=>rowCash(rowFor(day,code)));
+   const total=known&&values.length&&values.every(finite)?(fullBasket?cash(r):values.reduce((sum,value)=>sum+value,0)):null;
+   return `<button class="basket-card" data-basket="${esc(b.name)}" aria-pressed="${state.basket===b.name}"><span class="basket-top"><strong>${esc(b.name)}</strong><span>${codes.length} 只</span></span><span class="change-label">较上一交易日变化</span>${changeCell(change)}<span class="basket-amount">金额估算 ${finite(total)?signedAmount(total)+' 亿元':'—'}</span></button>`;
+  }).join('');
+ }
  function renderFunds(day){
   const b=state.data.baskets.find(b=>b.name===state.basket),q=state.query.trim().toLowerCase();
   const funds=state.data.catalog.filter(f=>(state.scope==='all'||f.core)&&(!b||b.codes.includes(f.code))&&(!q||[f.code,f.name,f.basket].some(x=>x.toLowerCase().includes(q))));
-  funds.sort((a,b)=>{const x=rowFor(day,a.code)?.[state.sort],y=rowFor(day,b.code)?.[state.sort];return finite(x)&&finite(y)?(x-y)*state.direction:finite(x)?-1:finite(y)?1:a.code.localeCompare(b.code);});
+  const pairs=comparableRows(day),changes=new Map(funds.map(f=>[f.code,shareChange(pairs,[f.code],1)]));
+  const sortValue=f=>state.sort==='change_pct'?changes.get(f.code).pct:rowFor(day,f.code)?.[state.sort];
+  funds.sort((a,b)=>{const x=sortValue(a),y=sortValue(b);return finite(x)&&finite(y)?(x-y)*state.direction:finite(x)?-1:finite(y)?1:a.code.localeCompare(b.code);});
   $('#fund-count').textContent=funds.length+' / '+(state.scope==='core'?34:37)+' 只';
-  $('#fund-rows').innerHTML=funds.length?funds.map(f=>{const r=rowFor(day,f.code);return `<tr class="${f.code===state.selected?'selected':''}"><td><button class="fund-link" data-fund="${f.code}">${esc(f.name)}</button><small>${f.code} · ${f.core?'核心':'扩展'} · ${f.exchange==='SSE'?'沪市':'深市'}</small></td><td>${amount(r?.shares)}</td><td class="${tone(r?.delta_shares)}">${signedAmount(r?.delta_shares)}</td><td>${state.navAvailable?num(r?.nav_date===r?.date?r?.unit_nav:null,4):num(r?.close,3)}${state.navAvailable?'<small>'+esc(r?.nav_date||'未取得净值日')+'</small>':''}</td><td class="${tone(rowCash(r))}">${signedAmount(rowCash(r))}</td><td><span class="quality ${r?.quality==='complete'?'':'partial'}" title="${esc(r?.issues?.join('；')||'实际数据日期、前值与覆盖见本行')}">${r?.quality==='complete'?'完整':'缺值'}</span></td></tr>`;}).join(''):'<tr><td colspan="6">没有匹配的 ETF。请清空搜索或调整篮子。</td></tr>';
+  $('#fund-rows').innerHTML=funds.length?funds.map(f=>{const r=rowFor(day,f.code);return `<tr class="${f.code===state.selected?'selected':''}"><td><button class="fund-link" data-fund="${f.code}">${esc(f.name)}</button><small>${f.code} · ${f.core?'核心':'扩展'} · ${f.exchange==='SSE'?'沪市':'深市'}</small></td><td>${amount(r?.shares)}</td><td>${changeCell(changes.get(f.code))}</td><td>${state.navAvailable?num(r?.nav_date===r?.date?r?.unit_nav:null,4):num(r?.close,3)}${state.navAvailable?'<small>'+esc(r?.nav_date||'未取得净值日')+'</small>':''}</td><td class="${tone(rowCash(r))}">${signedAmount(rowCash(r))}</td><td><span class="quality ${r?.quality==='complete'?'':'partial'}" title="${esc(r?.issues?.join('；')||'实际数据日期、前值与覆盖见本行')}">${r?.quality==='complete'?'完整':'缺值'}</span></td></tr>`;}).join(''):'<tr><td colspan="6">没有匹配的 ETF。请清空搜索或调整篮子。</td></tr>';
  }
  function renderHistory(){
   const f=state.data.catalog.find(f=>f.code===state.selected),def={shares:{unit:'亿份',scale:1e8},delta_shares:{unit:'亿份',scale:1e8,bars:true},estimated_net_yuan:{unit:'亿元',scale:1e8,bars:true},close:{unit:'元',scale:1,overlay:'ma60'},bias_pct:{unit:'%',scale:1,bars:true}}[state.metric];
-  let rows=state.data.daily.filter(d=>d.date<=state.date).map(d=>{const r=rowFor(d,state.selected);return {...r,estimated_net_yuan:rowCash(r)}});if(state.range!=='all')rows=rows.slice(-Number(state.range));
+  let rows=state.data.daily.filter(d=>d.date<=state.date).map(d=>{const r=rowFor(d,state.selected);return {...r,date:d.date,change:shareChange(comparableRows(d),[state.selected],1),estimated_net_yuan:rowCash(r)}});if(state.range!=='all')rows=rows.slice(-Number(state.range));
+  const today=rows.find(r=>r.date===state.date);
+  $('#fund-change').innerHTML='较上一交易日变化 '+changeCell(today?.change??{pct:null,delta:null});
   $('#history-title').textContent=f.name+' · '+f.code;$('#fund-chart').innerHTML=chart(rows,state.metric,def);
   $('#history-note').textContent=rows.length?`${rows[0].date} 至 ${rows.at(-1).date} · ${rows.length} 个真实交易日样本；缺值断开，不跨缺失日连线。${state.metric==='close'?'实线为未复权收盘，虚线为连续60交易日均价；不等同含分红总回报。':state.metric==='bias_pct'?'MA60必须60个连续有效交易日；乖离=(收盘/MA60-1)×100%，不足留空。':state.metric==='estimated_net_yuan'?(state.amountKind==='nav'?'按日份额差 × 同日单位净值，估算不是现金流。':'按日份额差 × 同日收盘价，估算不是现金流。'):'交易所日披露口径；不能与季报全部份额拼接。'}`:'所选日期之前没有真实样本。';
-  $('#history-rows').innerHTML=rows.slice().reverse().map(r=>`<tr><td>${r.date}</td><td>${r.previous_date||'—'}</td><td>${amount(r.shares)}</td><td class="${tone(r.delta_shares)}">${signedAmount(r.delta_shares)}</td><td>${num(r.close,3)}</td><td class="${tone(r.estimated_net_yuan)}">${signedAmount(r.estimated_net_yuan)}</td><td title="${esc((r.issues||[]).join('；'))}">${r.quality==='complete'?'完整':esc((r.issues||[]).join('；'))}</td></tr>`).join('');
+  $('#history-rows').innerHTML=rows.slice().reverse().map(r=>`<tr><td>${r.date}</td><td>${r.previous_date||'—'}</td><td>${amount(r.shares)}</td><td>${changeCell(r.change)}</td><td>${num(r.close,3)}</td><td class="${tone(r.estimated_net_yuan)}">${signedAmount(r.estimated_net_yuan)}</td><td title="${esc((r.issues||[]).join('；'))}">${r.quality==='complete'?'完整':esc((r.issues||[]).join('；'))}</td></tr>`).join('');
  }
 
  function turnoverView(data,selectedDate){
@@ -188,7 +246,7 @@
  function shareURL(){const u=new URL('https://ninghan-notbot.github.io/jiudianban-weather/');u.searchParams.set('code',state.selected);u.searchParams.set('date',state.date);u.searchParams.set('scope',state.scope);if(state.basket!=='all')u.searchParams.set('basket',state.basket);u.searchParams.set('v',document.querySelector('meta[name="jdb-release"]').content);return u.href;}
  function modalShare(title,content){$('#share-title').textContent=title;$('#share-content').innerHTML=content;$('#share-dialog').showModal();}
  async function copyLink(){if(!state.data||state.data.mode!=='public'){toast('私人研究候选不生成正式推广链接');return;}try{await navigator.clipboard.writeText(shareURL());document.dispatchEvent(new CustomEvent('jdb:share'));toast('已复制所选 ETF 与真实数据日期的公开链接');}catch{modalShare('复制观察链接',`<p>长按或选中下方链接复制。</p><input class="copy-input" readonly aria-label="当前每日观察链接" value="${esc(shareURL())}">`);}}
- async function sharePage(){if(!state.data||state.data.mode!=='public'){toast('私人研究候选不生成正式推广链接');return;}if(/MicroMessenger/i.test(navigator.userAgent)){modalShare('在微信中分享','<p>点击微信右上角“···”，选择“发送给朋友”或“分享到朋友圈”。无需离开微信内置浏览器。也可使用首页“复制链接”。</p>');return;}if(navigator.share){try{await navigator.share({title:'韭点半气象站｜每日 ETF 风向',text:state.date+' · 涨跌有冷暖，资金有风向。',url:shareURL()});document.dispatchEvent(new CustomEvent('jdb:share'));return;}catch(e){if(e.name==='AbortError')return;}}await copyLink();}
+ async function sharePage(){if(!state.data||state.data.mode!=='public'){toast('私人研究候选不生成正式推广链接');return;}if(/MicroMessenger/i.test(navigator.userAgent)){modalShare('在微信中分享','<p>点击微信右上角“···”，选择“发送给朋友”或“分享到朋友圈”。无需离开微信内置浏览器。也可使用首页“复制链接”。</p>');return;}if(navigator.share){try{await navigator.share({title:document.title,text:document.querySelector('meta[name="description"]').content,url:shareURL()});document.dispatchEvent(new CustomEvent('jdb:share'));return;}catch(e){if(e.name==='AbortError')return;}}await copyLink();}
  function qrMarkup(url,x,y,box=218){const qr=qrcodegen.QrCode.encodeText(url,qrcodegen.QrCode.Ecc.MEDIUM),border=4,size=qr.size+border*2,scale=Math.floor(box/size),actual=scale*size,offset=Math.floor((box-actual)/2),p=[];for(let row=0;row<qr.size;row++)for(let col=0;col<qr.size;col++)if(qr.getModule(col,row))p.push(`M${col+border},${row+border}h1v1h-1z`);return `<g transform="translate(${x+offset},${y+offset})"><rect width="${actual}" height="${actual}" fill="white"/><path d="${p.join('')}" fill="#123c36" transform="scale(${scale})" shape-rendering="crispEdges"/></g>`;}
  function shareSVG(){
   const day=selectedDay(),r=rowFor(day,state.selected),f=state.data.catalog.find(f=>f.code===state.selected);
