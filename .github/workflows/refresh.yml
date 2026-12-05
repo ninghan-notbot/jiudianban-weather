@@ -3,13 +3,36 @@ on:
   workflow_dispatch:
   schedule:
     - cron: '19,49 * * * *'
+  workflow_run:
+    workflows: [Update the daily ETF observatory]
+    types: [completed]
+    branches: [main]
 permissions:
   contents: read
+  actions: read
+  checks: read
 concurrency:
-  group: observatory-health
+  # A scheduled probe must not displace a pending collection completion.
+  group: observatory-health-${{ github.event.workflow_run.id || 'periodic' }}
   cancel-in-progress: false
 jobs:
   check:
+    if: >-
+      github.event_name != 'workflow_run' ||
+      (github.run_attempt == 1 &&
+       github.event.workflow_run.event == 'schedule' &&
+       github.event.workflow_run.run_attempt == 1 &&
+       github.event.workflow_run.head_repository.full_name == github.repository &&
+       github.event.workflow_run.path == '.github/workflows/daily-source.yml' &&
+       contains(fromJSON('[
+         "Daily ETF observatory [35 0 * * 1-5]",
+         "Daily ETF observatory [55 4 * * 1-5]",
+         "Daily ETF observatory [35 0 * * 6]",
+         "Daily ETF observatory [55 4 * * 6]",
+         "Daily ETF observatory [10 12 * * 1-5]",
+         "Daily ETF observatory [5 14 * * 1-5]",
+         "Daily ETF observatory [5 15 * * 1-5]"
+       ]'), github.event.workflow_run.display_title))
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
@@ -26,10 +49,14 @@ jobs:
             natural-run.v1.json
           sparse-checkout-cone-mode: false
       - name: Check the actual daily homepage, dated full pool and source lag
+        env:
+          HEALTH_ACTIONS_TOKEN: ${{ github.token }}
+          HEALTH_SOURCE_RUN_ID: ${{ github.event.workflow_run.id }}
         shell: bash
         run: |
           status=0
           python3 scripts/public_health.py || status=$?
-          # Confirmed disclosure waiting and an active collection are neutral.
-          if [ "$status" -eq 2 ]; then exit 0; fi
+          # Only a confirmed target failure or a proven stale archive fails the job.
+          # Expected waiting and insufficient evidence remain visible in the summary.
+          if [ "$status" -eq 2 ] || [ "$status" -eq 3 ]; then exit 0; fi
           exit "$status"
