@@ -25,6 +25,8 @@ from verify_publication import immutable_file
 
 PUBLIC = 'https://ninghan-notbot.github.io/jiudianban-weather/'
 GITHUB = 'https://api.github.com/repos/ninghan-notbot/jiudianban-weather'
+HEARTBEAT = ('https://jiudianban-weather-test.jiudianban-market-weather.workers.dev'
+             '/api/v1/collection-status?jdb_health=automatic')
 QUOTE_CALENDAR = ('https://yunhq.sse.com.cn:32042/v1/sh1/dayk/000001'
                   '?select=date,open,high,low,close,volume,amount&begin=-40&end=-1')
 TARGET_STEP = 'Collect target ETF shares and NAV'
@@ -50,13 +52,22 @@ def sha(data):
 
 def read(url, headers=None):
     headers = {'User-Agent': 'Jiudianban public health', 'Cache-Control': 'no-cache', **(headers or {})}
-    with urlopen(Request(url, headers=headers), timeout=8) as response:
+    authorization = headers.pop('Authorization', None)
+    request = Request(url, headers=headers)
+    if authorization:
+        request.add_unredirected_header('Authorization', authorization)
+    with urlopen(request, timeout=8) as response:
         require(response.status == 200, 'Unexpected public HTTP status')
         return response.read()
 
 
 def witness(url, headers=None):
     return json.loads(read(url, headers))
+
+
+def actions_witness(path):
+    token = os.environ.get('HEALTH_ACTIONS_TOKEN')
+    return witness(GITHUB + path, {'Authorization': 'Bearer '+token} if token else None)
 
 
 def market_witness(data):
@@ -155,17 +166,19 @@ def first_read_proof(row):
             all(expected[file]==actual[file] for file in DATA_FILES))
 
 
-def downstream_failed(job,target_step,now):
+def failed_downstream_stage(job,target_step,now):
     if target_step.get('conclusion')!='success':
-        return False
+        return None
     stages=[step for step in job.get('steps',[]) if step.get('name') in (FINISH_STEP,PUBLISH_STEP)
             and step.get('status')=='completed' and step.get('conclusion') in FAILURES]
     if len(stages)!=1 or not stages[0].get('started_at'):
-        return False
+        return None
     stage=stages[0]
     prior_ended=stamp(target_step.get('completed_at') or target_step['started_at'])
     begun=stamp(stage['started_at'])
-    return prior_ended<=begun<=now and (not stage.get('completed_at') or begun<=stamp(stage['completed_at'])<=now)
+    if prior_ended<=begun<=now and (not stage.get('completed_at') or begun<=stamp(stage['completed_at'])<=now):
+        return stage
+    return None
 
 
 def collector_evidence(job,step,run,row,due,now,calendar,share_date,target):
@@ -191,7 +204,7 @@ def collector_evidence(job,step,run,row,due,now,calendar,share_date,target):
     check_url=job.get('check_run_url') or ''
     if re.fullmatch(re.escape(GITHUB)+r'/check-runs/[0-9]+',check_url):
         try:
-            annotations=witness(check_url+'/annotations?per_page=100')
+            annotations=actions_witness(check_url[len(GITHUB):]+'/annotations?per_page=100')
         except READ_ERRORS:
             # Dated receipts and unambiguous weekday timing still work.
             pass
@@ -242,29 +255,33 @@ def activity_for(runs,first_attempt,target,due,now,last_good,note,calendar,share
                 candidates.append(original)
     for run in sorted(candidates,key=run_start,reverse=True):
         run_id=str(run['id'])
-        url=GITHUB+'/actions/runs/'+run_id+'/attempts/1/jobs'
+        job_path='/actions/runs/'+run_id+'/attempts/1/jobs'
         active=run['status']=='in_progress'
         try:
-            for job in witness(url)['jobs']:
+            for job in actions_witness(job_path)['jobs']:
                 if type(job.get('run_attempt',1)) is not int or job.get('run_attempt',1)!=1:
                     continue
                 if not active and binding_failed(job,run,due,now,calendar,share_date,target):
-                    return 'failed',run['id']
+                    return 'failed',run['id'],BIND_STEP
                 step=target_job(job,run,now,active)
                 if not step:
                     continue
                 collecting,proved=collector_evidence(
                     job,step,run,dated_receipts.get(run_id),due,now,calendar,share_date,target)
-                if not active and proved and (step.get('conclusion') in FAILURES or downstream_failed(job,step,now)):
-                    return 'failed',run['id']
+                if not active and proved:
+                    if step.get('conclusion') in FAILURES:
+                        return 'failed',run['id'],TARGET_STEP+' ('+step['conclusion']+')'
+                    failed_stage=failed_downstream_stage(job,step,now)
+                    if failed_stage:
+                        return 'failed',run['id'],failed_stage['name']+' ('+failed_stage['conclusion']+')'
                 if active and collecting and any(
                     other.get('id')==job.get('id') and target_job(other,run,now,True)
-                    for other in witness(url)['jobs']
+                    for other in actions_witness(job_path)['jobs']
                 ):
-                    return 'collecting',run['id']
+                    return 'collecting',run['id'],None
         except READ_ERRORS as error:
             note('Target collection activity unavailable: '+type(error).__name__)
-    return None,None
+    return None,None,None
 
 
 def disclosure_body(data):
@@ -307,11 +324,9 @@ def check():
 
     def note(message):
         diagnostics.append(message)
-        print('::notice::'+message)
 
     def warn(message):
         warnings.append(message)
-        print('::warning::'+message)
 
     homepage=read(PUBLIC).decode('utf-8')
     require('id="hero-date"' in homepage and 'daily.js' in homepage,
@@ -353,8 +368,8 @@ def check():
     source_age_hours=round((now-stamp(source_stamp)).total_seconds()/3600,1) if source_stamp else None
     listed={}
     try:
-        run_url=GITHUB+'/actions/workflows/daily-source.yml/runs?event=schedule&branch=main&per_page=100'
-        listed={identifier(run.get('id')):run for run in witness(run_url)['workflow_runs']
+        run_path='/actions/workflows/daily-source.yml/runs?event=schedule&branch=main&per_page=100'
+        listed={identifier(run.get('id')):run for run in actions_witness(run_path)['workflow_runs']
                 if identifier(run.get('id')) and run.get('event')=='schedule' and run.get('head_branch')=='main'}
     except READ_ERRORS as error:
         note('Recent Actions activity unavailable: '+type(error).__name__)
@@ -372,7 +387,7 @@ def check():
                 return None
             original_attempts[rid]=None
             try:
-                candidate=witness(GITHUB+'/actions/runs/'+rid+'/attempts/1')
+                candidate=actions_witness('/actions/runs/'+rid+'/attempts/1')
                 require(identifier(candidate.get('id'))==rid and type(candidate.get('run_attempt')) is int and
                         candidate['run_attempt']==1 and candidate['event']=='schedule' and
                         candidate['head_branch']=='main' and candidate['path'].split('@',1)[0]==WORKFLOW_PATH,
@@ -385,6 +400,9 @@ def check():
                     attempts_blocked=True
                 note('Original scheduled attempt unavailable: '+type(error).__name__)
         return original_attempts[rid]
+    completion_id = identifier(os.environ.get('HEALTH_SOURCE_RUN_ID')) if os.environ.get('GITHUB_EVENT_NAME')=='workflow_run' else None
+    # The recent page may lag the just-completed event.
+    completion = first_attempt(completion_id) if completion_id else None
     daily_runs = []
     minute = None
     ledger_matches = False
@@ -463,22 +481,23 @@ def check():
                 warn('Canonical projection readback failed validation: '+type(error).__name__)
                 break
 
-    found_activity, activity_id = None, None
-    due = None
+    found_activity, activity_id, activity_failure = None, None, None
+    due = last_check = None
     if target:
         due = datetime.fromisoformat(target).replace(hour=20, minute=10, tzinfo=SHANGHAI)
         last_check = (due+timedelta(days=1)).replace(hour=12, minute=55)
         last_good=run_start(first_attempt(verified['run_id'])) if verified else None
         dated_receipts={str(row['run_id']):row for row in daily_runs}
         discovered={**listed,**{rid:run for rid,run in original_attempts.items() if run}}
-        found_activity,activity_id=activity_for(discovered,first_attempt,target,due,now,last_good,note,calendar,share_date,dated_receipts)
+        found_activity,activity_id,activity_failure=activity_for(discovered,first_attempt,target,due,now,last_good,note,calendar,share_date,dated_receipts)
 
     row = latest_completed
     outcomes = row.get('source_outcomes', [])
     core = {fund['code'] for fund in data['catalog'] if fund['core']}
     missing_nav = {item['code'] for item in data['daily'][-1]['rows']
                    if item['code'] in core and (share_date != target or item.get(AMOUNT) is None)}
-    source_fault = row.get('collection_status') == 'failed' or any(target_fault(item, target, missing_nav) for item in outcomes)
+    failed_sources = [item for item in outcomes if target_fault(item, target, missing_nav)]
+    source_fault = row.get('collection_status') == 'failed' or bool(failed_sources)
     source_wait = (row.get('collection_status')=='waiting_disclosure' and
                    confirmed_disclosure_wait(outcomes,target,share_date,missing_nav))
     lower_bound = sum(day > share_date for day in sessions)
@@ -494,7 +513,7 @@ def check():
         elif local < due or source_wait:
             status = 'WAITING_DISCLOSURE'
         else:
-            status = 'STALE' if share_date < target else 'UNVERIFIED'
+            status = 'UNVERIFIED'
     elif verified and not warnings:
         status = 'PASS'
     else:
@@ -502,12 +521,79 @@ def check():
     telemetry_runs={**listed,**{rid:run for rid,run in original_attempts.items() if run}}
     recent_successes=[run_start(run) for run in telemetry_runs.values()
                       if run.get('run_attempt')==1 and run.get('status')=='completed' and run.get('conclusion')=='success'
+                      and named_window(run.get('display_title'), RUN_NAME) in DAILY_WINDOWS
                       and timedelta(0)<=now-run_start(run)<=timedelta(hours=30)]
+    reasons = []
+    if activity_failure and status == 'RUN_FAILURE':
+        reasons.append(f'Original scheduled run {activity_id}: {activity_failure}')
+    if source_fault and status == 'RUN_FAILURE':
+        for item in failed_sources[:6]:
+            component = ' '.join(str(item[key]) for key in ('kind','market','code') if item.get(key))
+            reasons.append(f"Original scheduled run {row['run_id']}: {component or 'source'} ({item['state']})")
+        if not failed_sources:
+            reasons.append(f"Original scheduled run {row['run_id']} reported a dated collection failure.")
+    if status == 'STALE':
+        reasons.append('The target disclosure is missing past the recovery checkpoint or trails more than one official session.')
+    if status == 'UNVERIFIED' and not warnings and not diagnostics:
+        if due and due <= local < last_check and (share_date < target or core_count < 34):
+            reasons.append('The collection window is open; current target publication, active collection, or upstream waiting is unconfirmed.')
+        else:
+            reasons.append('A complete matching readback for the target session could not be established.')
+    if source_wait and status == 'WAITING_DISCLOSURE':
+        reasons.append('Dated exchange responses confirm disclosure is still pending.')
+
+    readback = stamp(verified['publication_verified_at']).astimezone(SHANGHAI) if verified else None
+    if not due:
+        window = 'UNKNOWN'
+    elif readback:
+        window = 'VERIFIED_BY_RECOVERY_CHECKPOINT' if readback <= last_check else 'VERIFIED_AFTER_RECOVERY_CHECKPOINT'
+    elif local < due:
+        window = 'BEFORE_COLLECTION_WINDOW'
+    else:
+        window = 'RECOVERY_CHECKPOINT_PASSED' if local >= last_check else 'IN_COLLECTION_WINDOW'
+    same_date = share_date == target
+    shares = sum(item.get('shares') is not None for item in data['daily'][-1]['rows'])
+    observed_run = completion
+    if not completion_id:
+        scheduled_runs = [candidate for candidate in telemetry_runs.values()
+                          if candidate.get('run_attempt') == 1 and candidate.get('run_started_at') and
+                          candidate.get('status') in ('in_progress','completed') and
+                          named_window(candidate.get('display_title'), RUN_NAME) in DAILY_WINDOWS]
+        if scheduled_runs:
+            observed_run = first_attempt(max(scheduled_runs,key=run_start)['id'])
+    observed_id = identifier(observed_run.get('id')) if observed_run else None
+    observed_cron = named_window(observed_run.get('display_title'), RUN_NAME) if observed_run else None
+    scheduled = started = collector_started = None
+    delay_minutes = None
+    if observed_cron in DAILY_WINDOWS:
+        scheduled = scheduled_cutoff(observed_run['created_at'],observed_cron)
+        if observed_run.get('run_started_at'):
+            started = run_start(observed_run).astimezone(SHANGHAI)
+            if scheduled <= started <= local:
+                delay_minutes = int((started-scheduled).total_seconds()//60)
+        evidence_row = next((item for item in daily_runs if item['run_id']==observed_id),None)
+        if (started and evidence_row and evidence_row.get('executed_at') and
+                evidence_row.get('scheduled_cutoff_shanghai') and completed_receipt(observed_run,evidence_row) and
+                stamp(evidence_row['scheduled_cutoff_shanghai']) == scheduled):
+            process_time = stamp(evidence_row['executed_at']).astimezone(SHANGHAI)
+            if started <= process_time <= local:
+                collector_started = process_time
     return {
         'checked_utc': now.isoformat(), 'event': os.environ.get('GITHUB_EVENT_NAME', 'local_read_only_check'),
         'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'), 'homepage': 'daily', 'funds': 37, 'core': 34,
         'latest_shares': share_date, 'latest_closed_index': latest_market, 'latest_sse_session': latest_sse,
-        'target_share_date': target, 'independent_trading_date_lag': lower_bound if share_date in sessions else None,
+        'target_share_date': target, 'target_shares_present': (shares if same_date else 0) if target else None,
+        'target_core_nav_estimates': (core_count if same_date else 0) if target else None,
+        'collection_window_open_shanghai': due.isoformat() if due else None,
+        'recovery_checkpoint_shanghai': last_check.isoformat() if last_check else None,
+        'canonical_readback_shanghai': readback.isoformat() if readback else None,
+        'collection_window_status': window, 'completed_source_run_id': completion_id, 'reasons': reasons,
+        'observed_schedule_run_id': observed_id, 'observed_schedule_cron': observed_cron,
+        'observed_scheduled_cutoff_shanghai': scheduled.isoformat() if scheduled else None,
+        'observed_first_attempt_start_shanghai': started.isoformat() if started else None,
+        'observed_collector_start_shanghai': collector_started.isoformat() if collector_started else None,
+        'observed_start_delay_minutes': delay_minutes,
+        'independent_trading_date_lag': lower_bound if share_date in sessions else None,
         'observed_trading_date_lag': lower_bound if share_date in sessions else None,
         'observed_lag_lower_bound': lower_bound if target else None, 'core_nav_estimates': core_count,
         'health_status': status, 'verified_publication_run_id': verified['run_id'] if verified else None,
@@ -521,6 +607,71 @@ def check():
     }
 
 
+def automatic_heartbeat(status):
+    event = os.environ.get('GITHUB_EVENT_NAME')
+    if (os.environ.get('GITHUB_ACTIONS') != 'true' or os.environ.get('GITHUB_RUN_ATTEMPT') != '1' or
+            (event != 'schedule' and (event != 'workflow_run' or not identifier(os.environ.get('HEALTH_SOURCE_RUN_ID'))))):
+        return None
+    signal = {'PASS':'verified', 'WAITING_DISCLOSURE':'waiting', 'CATCHING_UP':'waiting',
+              'STALE':'fault', 'RUN_FAILURE':'fault'}.get(status, 'unknown')
+    evidence = {'signal': signal, 'delivery': 'unavailable'}
+    try:
+        request = Request(HEARTBEAT+'&status='+signal,
+                          headers={'User-Agent': 'Jiudianban public health', 'Cache-Control': 'no-cache'})
+        with urlopen(request, timeout=4) as response:
+            evidence['http_status'] = response.status
+            if response.status == 200:
+                evidence['delivery'] = 'delivered'
+                paired = json.loads(response.read(65_536)).get('last_complete_reported_shares') or {}
+                day, coverage = paired.get('source_date'), paired.get('coverage')
+                if iso_day(day) and type(coverage) is int and 0 <= coverage <= 37:
+                    evidence['paired_reported_shares'] = {'source_date': day, 'coverage': coverage}
+    except HTTPError as error:
+        evidence['http_status'] = error.code
+    except READ_ERRORS:
+        pass
+    return evidence
+
+
+def write_summary(out, summary):
+    def show(key):
+        value = summary.get(key)
+        return 'Unknown' if value is None else str(value)
+
+    print('### Daily ETF publication health', file=out)
+    print(f"\n**{summary['health_status']}** · Target session **{show('target_share_date')}**", file=out)
+    print(f"\n- Served share date: {show('latest_shares')}", file=out)
+    print(f"- Target dated shares: {show('target_shares_present')}/37", file=out)
+    print(f"- Target core NAV estimates: {show('target_core_nav_estimates')}/34", file=out)
+    print(f"- Collection window (Shanghai): {show('collection_window_open_shanghai')} to "
+          f"{show('recovery_checkpoint_shanghai')} · {show('collection_window_status')}", file=out)
+    print(f"- Verified canonical readback (Shanghai): {show('canonical_readback_shanghai')}", file=out)
+    print(f"- Planned window for observed run (Shanghai): {show('observed_scheduled_cutoff_shanghai')}", file=out)
+    delay = show('observed_start_delay_minutes')
+    print(f"- Actual first attempt (Shanghai): {show('observed_first_attempt_start_shanghai')} · "
+          f"Start delay: {delay + ' min' if delay != 'Unknown' else delay}", file=out)
+    if summary.get('observed_collector_start_shanghai'):
+        print(f"- Dated collector process start (Shanghai): {show('observed_collector_start_shanghai')}", file=out)
+    linked = set()
+    for label, key in (('Triggered by completed collector', 'completed_source_run_id'),
+                       ('Observed original scheduled run', 'observed_schedule_run_id'),
+                       ('Verified publication run', 'verified_publication_run_id'),
+                       ('Current collection activity run', 'collection_activity_run_id')):
+        run_id = identifier(summary.get(key))
+        if run_id and run_id not in linked:
+            linked.add(run_id)
+            print(f"- {label}: [{run_id}](https://github.com/ninghan-notbot/jiudianban-weather/actions/runs/{run_id})",
+                  file=out)
+    pulse = summary.get('worker_heartbeat')
+    if pulse:
+        print(f"- Automatic Worker heartbeat: {pulse['signal']} · {pulse['delivery']}", file=out)
+        paired = pulse.get('paired_reported_shares')
+        if paired:
+            print(f"- Worker paired reported shares: {paired['source_date']} · {paired['coverage']}/37", file=out)
+    for reason in (*summary.get('reasons', ()), *summary.get('warnings', ()), *summary.get('activity_diagnostics', ())):
+        print('- '+reason, file=out)
+
+
 if __name__ == '__main__':
     try:
         summary = check()
@@ -528,12 +679,20 @@ if __name__ == '__main__':
         summary = {'checked_utc': datetime.now(timezone.utc).isoformat(), 'health_status': 'UNVERIFIED',
                    'warnings': ['Public check could not establish the archive: '+type(error).__name__]}
     status = summary['health_status']
+    pulse = automatic_heartbeat(status)
+    if pulse:
+        summary['worker_heartbeat'] = pulse
     print(json.dumps(summary, ensure_ascii=False))
     path = Path(os.environ.get('RUNNER_TEMP', '.'))/'public-health.json'
     path.write_text(json.dumps(summary, ensure_ascii=False, indent=2))
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:
-            print('### Daily ETF publication health\n\n'+status+' · '+str(summary.get('target_share_date')), file=out)
-    if status != 'PASS':
-        print(('::error::' if status in ('STALE', 'RUN_FAILURE', 'UNVERIFIED') else '::notice::')+status)
-        sys.exit(1 if status in ('STALE', 'RUN_FAILURE', 'UNVERIFIED') else 2)
+            write_summary(out, summary)
+    if status in ('RUN_FAILURE', 'STALE'):
+        print('::error::'+status)
+        sys.exit(1)
+    if status == 'UNVERIFIED':
+        print('::warning::UNVERIFIED — insufficient evidence to establish product health')
+        sys.exit(3)
+    if status in ('WAITING_DISCLOSURE', 'CATCHING_UP'):
+        sys.exit(2)
