@@ -1,0 +1,121 @@
+#!/usr/bin/env python3
+"""Claim this collector run's daily window once, before any collection step runs.
+
+The Worker keeps one owner per (window, planned Shanghai slot). The first automatic run
+to claim a slot collects it; any later automatic run for the same slot (for example the
+late GitHub schedule after a punctual Cloudflare dispatch) is marked duplicate and every
+collection step is skipped. Hand-started runs never claim a slot and never count as
+automatic; a dispatch whose Worker proof cannot be verified is treated as hand-started.
+"""
+import json
+import os
+import sys
+from pathlib import Path
+from urllib.error import HTTPError, URLError
+from urllib.request import Request, urlopen
+
+from collection_windows import DAILY, automatic_run, scheduled_cutoff
+from public_receipts import run_meta
+
+WORKER = 'https://jiudianban-weather-test.jiudianban-market-weather.workers.dev'
+TRIGGERS = ('schedule', 'cloudflare', 'manual')
+
+
+def github_run(run_id):
+    token, repo = os.environ.get('GH_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
+    if not (token and repo and str(run_id).isdigit()):
+        return None
+    url = f'https://api.github.com/repos/{repo}/actions/runs/{run_id}/attempts/1'
+    request = Request(url, headers={'Authorization': 'Bearer ' + token,
+                                    'Accept': 'application/vnd.github+json'})
+    try:
+        with urlopen(request, timeout=10) as response:
+            return run_meta(json.loads(response.read()), run_id, 1)
+    except (HTTPError, URLError, OSError, ValueError):
+        return None
+
+
+def worker_claim(body):
+    secret = os.environ.get('DAILY_INGEST_SECRET', '')
+    request = Request(WORKER + '/api/private/run-claim', data=json.dumps(body).encode(), method='POST',
+                      headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json'})
+    with urlopen(request, timeout=15) as response:
+        return json.loads(response.read())
+
+
+def decide(event, cron, nonce, run_id, info, claim):
+    """Pure decision used by the workflow and by the deterministic tests."""
+    result = {'run_id': run_id, 'event': event, 'window': cron if cron in DAILY else '',
+              'trigger': 'schedule' if event == 'schedule' else 'manual',
+              'proof': None, 'duplicate': False, 'claim': 'not_applicable', 'owner_run_id': None}
+    if cron not in DAILY or event not in ('schedule', 'workflow_dispatch'):
+        return result
+    if event == 'workflow_dispatch' and not nonce:
+        return result
+    if info is None:
+        result['claim'] = 'run_identity_unavailable'
+        return result
+    body = {'run_id': run_id, 'run_created_at': info['created_at'], 'window': cron,
+            'planned_shanghai': scheduled_cutoff(info['created_at'], cron).isoformat(),
+            'trigger': 'schedule' if event == 'schedule' else 'cloudflare'}
+    if event == 'workflow_dispatch':
+        body['nonce'] = nonce
+    try:
+        reply = claim(body)
+    except (HTTPError, URLError, OSError, ValueError, TimeoutError):
+        result['claim'] = 'worker_unavailable'
+        return result
+    if not isinstance(reply, dict) or reply.get('trigger') not in TRIGGERS:
+        result['claim'] = 'worker_reply_invalid'
+        return result
+    proof = reply.get('proof') if reply['trigger'] == 'cloudflare' else None
+    if reply['trigger'] == 'cloudflare' and not automatic_run(info, 'cloudflare', proof):
+        result['claim'] = 'dispatch_proof_rejected'
+        return result
+    if reply['trigger'] == 'manual' or (reply['trigger'] == 'schedule') != (event == 'schedule'):
+        result['claim'] = 'dispatch_proof_rejected' if event == 'workflow_dispatch' else 'worker_reply_invalid'
+        return result
+    owner = str(reply.get('owner_run_id') or '')
+    result.update(trigger=reply['trigger'], proof=proof, owner_run_id=owner or None,
+                  claim='owner' if owner == run_id else 'duplicate', duplicate=bool(owner) and owner != run_id)
+    if not owner:
+        result['claim'] = 'worker_reply_invalid'
+        result['duplicate'] = False
+    return result
+
+
+def main():
+    event = os.environ.get('GITHUB_EVENT_NAME', '')
+    cron = os.environ.get('JDB_SCHEDULE', '')
+    nonce = os.environ.get('JDB_NONCE', '').strip().lower()
+    run_id = os.environ.get('GITHUB_RUN_ID', '')
+    needs_info = cron in DAILY and (event == 'schedule' or (event == 'workflow_dispatch' and nonce))
+    info = github_run(run_id) if needs_info else None
+    result = decide(event, cron, nonce, run_id, info, worker_claim)
+    out = Path(os.environ.get('JDB_TRIGGER_FILE', 'run-trigger.json'))
+    out.write_text(json.dumps(result, ensure_ascii=False, indent=2))
+    if needs_info:
+        import os as _os
+        _first_attempt = _os.environ.get('GITHUB_RUN_ATTEMPT') == '1'
+        _run_id = '' if run_id is None else str(run_id)
+        _owner_raw = result.get('owner_run_id') if isinstance(result, dict) else None
+        _owner = '' if _owner_raw is None else str(_owner_raw)
+        _dup = result.get('duplicate') if isinstance(result, dict) else None
+        _confirmed_owner = _dup is False and bool(_owner) and bool(_run_id) and _owner == _run_id and _first_attempt
+        _confirmed_duplicate = _dup is True and bool(_owner) and _owner != _run_id
+        if not (_confirmed_owner or _confirmed_duplicate):
+            raise SystemExit(
+                'daily claim not confirmed: duplicate=%r owner_run_id=%r run_id=%r GITHUB_RUN_ATTEMPT=%r'
+                % (_dup, _owner, _run_id, _os.environ.get('GITHUB_RUN_ATTEMPT'))
+            )
+    if os.environ.get('GITHUB_OUTPUT'):
+        with open(os.environ['GITHUB_OUTPUT'], 'a', encoding='utf-8') as handle:
+            handle.write('skip=' + ('true' if result['duplicate'] else 'false') + '\n')
+    print(json.dumps({key: result[key] for key in ('trigger', 'window', 'claim', 'duplicate', 'owner_run_id')}))
+    if result['duplicate']:
+        print('::notice title=Jiudianban duplicate window skipped::' + result['window'] + ' owned by run ' +
+              str(result['owner_run_id']), flush=True)
+
+
+if __name__ == '__main__':
+    sys.exit(main())

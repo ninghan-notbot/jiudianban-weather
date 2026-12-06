@@ -1,7 +1,18 @@
 name: Update the daily ETF observatory
-run-name: Daily ETF observatory [${{ github.event.schedule || github.event_name }}]
+run-name: Daily ETF observatory [${{ github.event.schedule || inputs.window || github.event_name }}]
 on:
   workflow_dispatch:
+    # The Cloudflare Worker sends a daily window and its one-time nonce. A hand-started run
+    # may leave both empty; a run without a verified Worker proof never counts as automatic.
+    inputs:
+      window:
+        description: Daily window cron (Worker dispatch only)
+        required: false
+        default: ''
+      nonce:
+        description: Worker dispatch nonce
+        required: false
+        default: ''
   schedule:
     # Daily source windows in UTC (Shanghai is UTC+8).
     - cron: '35 0 * * 1-5'
@@ -28,13 +39,24 @@ jobs:
     timeout-minutes: 25
     steps:
       - uses: actions/checkout@v4
+      - name: Claim this daily window
+        id: claim
+        env:
+          DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          JDB_SCHEDULE: ${{ github.event.schedule || inputs.window }}
+          JDB_NONCE: ${{ inputs.nonce }}
+          JDB_TRIGGER_FILE: ${{ github.workspace }}/run-trigger.json
+        shell: bash
+        run: python3 scripts/run_trigger.py
       - name: Publish available market totals and indices ahead of ETF disclosures
-        if: github.event_name == 'schedule' && (github.event.schedule == '10 12 * * 1-5' || github.event.schedule == '5 14 * * 1-5' || github.event.schedule == '5 15 * * 1-5' || github.event.schedule == '35 0 * * 1-5' || github.event.schedule == '55 4 * * 1-5' || github.event.schedule == '35 0 * * 6' || github.event.schedule == '55 4 * * 6')
+        if: steps.claim.outputs.skip != 'true' && (github.event_name == 'schedule' || github.event_name == 'workflow_dispatch') && (github.event.schedule || inputs.window) != '' && ((github.event.schedule || inputs.window) == '10 12 * * 1-5' || (github.event.schedule || inputs.window) == '5 14 * * 1-5' || (github.event.schedule || inputs.window) == '5 15 * * 1-5' || (github.event.schedule || inputs.window) == '35 0 * * 1-5' || (github.event.schedule || inputs.window) == '55 4 * * 1-5' || (github.event.schedule || inputs.window) == '35 0 * * 6' || (github.event.schedule || inputs.window) == '55 4 * * 6')
         continue-on-error: true
         env:
           DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
           GH_TOKEN: ${{ github.token }}
-          JDB_SCHEDULE: ${{ github.event.schedule }}
+          JDB_SCHEDULE: ${{ github.event.schedule || inputs.window }}
+          JDB_TRIGGER_FILE: ${{ github.workspace }}/run-trigger.json
         shell: bash
         run: |
           market_tree="$RUNNER_TEMP/market-first-worktree"
@@ -53,26 +75,32 @@ jobs:
           if test -f market-first-receipt.json; then
             cp market-first-receipt.json "$GITHUB_WORKSPACE/market-first-receipt.json"
           fi
-      - name: Bind the collector to the newest public archive [${{ github.event.schedule || github.event_name }}]
+      - name: Bind the collector to the newest public archive [${{ github.event.schedule || inputs.window || github.event_name }}]
+        if: steps.claim.outputs.skip != 'true'
         shell: bash
         run: |
           git fetch --no-tags origin main
           git merge --ff-only FETCH_HEAD
-      - name: Collect target ETF shares and NAV [${{ github.event.schedule || github.event_name }}]
+      - name: Collect target ETF shares and NAV [${{ github.event.schedule || inputs.window || github.event_name }}]
+        if: steps.claim.outputs.skip != 'true'
         env:
           DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
           GH_TOKEN: ${{ github.token }}
-          JDB_SCHEDULE: ${{ github.event.schedule }}
+          JDB_SCHEDULE: ${{ github.event.schedule || inputs.window }}
+          JDB_TRIGGER_FILE: ${{ github.workspace }}/run-trigger.json
         shell: bash
         run: python3 scripts/refresh_official.py --target-phase
       - name: Validate the dated archive and auxiliary projections
+        if: steps.claim.outputs.skip != 'true'
         env:
           DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
           GH_TOKEN: ${{ github.token }}
-          JDB_SCHEDULE: ${{ github.event.schedule }}
+          JDB_SCHEDULE: ${{ github.event.schedule || inputs.window }}
+          JDB_TRIGGER_FILE: ${{ github.workspace }}/run-trigger.json
         shell: bash
         run: python3 scripts/refresh_official.py --finish-phase
       - name: Publish bounded fund disclosures and original observations
+        if: steps.claim.outputs.skip != 'true'
         env:
           GH_TOKEN: ${{ github.token }}
         shell: bash
@@ -99,6 +127,8 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: daily-observation-run-${{ github.run_id }}-${{ github.run_attempt }}
-          path: run-receipt.json
+          path: |
+            run-receipt.json
+            run-trigger.json
           if-no-files-found: warn
           retention-days: 30

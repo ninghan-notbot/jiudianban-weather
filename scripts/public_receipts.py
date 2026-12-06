@@ -17,6 +17,7 @@ BASIS = (
     'First scheduled attempts, verified exchange and NAV receipts, immutable five-file readbacks, three consecutive market dates and strictly increasing Shanghai execution dates.',
 )
 EVENTS = ('schedule', 'workflow_dispatch')
+TRIGGERS = ('schedule', 'cloudflare', 'manual')
 MODES = ('full_daily', 'late_daytime_recovery', 'complete_recheck', 'superseded_window', 'minute')
 STATES = frozenset('''
     stored already_stored stored_nav already_stored_nav verified_price_rows
@@ -252,6 +253,11 @@ RUN_ROW = {
     'schedule':lambda v:named(v,('',*DAILY,*MINUTE)),'collection_mode':lambda v:named(v,MODES),
     'collection_status':lambda v:named(v,('complete','waiting_disclosure','failed','skipped')),
     'natural_eod_candidate':lambda v:type(v) is bool,
+    'trigger':lambda v:named(v,TRIGGERS),
+    'dispatch_proof':lambda v:v is None or (isinstance(v,dict) and v.keys()=={
+        'window','nonce','planned_shanghai','dispatched_at','run_id'} and record(v,{
+        'window':lambda x:named(x,tuple(DAILY)),'nonce':lambda x:match(x,r'[0-9a-f]{32}'),
+        'planned_shanghai':clock,'dispatched_at':clock,'run_id':lambda x:identifier(x) is not None})),
     **{key:lambda v:small(v,37) for key in ('same_date_fund_coverage','core_nav_coverage','core_delta_coverage','same_day_core_nav_uploads')},
     'verified_market_uploads':lambda v:record(v,{'sse':lambda b:type(b) is bool,'szse':lambda b:type(b) is bool}),
     'public_daily_sha256':hash_text,'actual_public_sha256':hash_text,'prior_observations_sha256':hash_text,
