@@ -29,3 +29,9 @@
 .fund-change{display:flex;align-items:baseline;gap:9px;flex-wrap:wrap;font-size:14px}
 .fund-change .change-pct{font-size:24px}
 td .change-units.up{color:var(--up)}td .change-units.down{color:var(--down)}
+.kpi.kpi-total{align-self:start;padding-block:8px}
+.kpi-total .label{font-size:12px;margin-bottom:3px;color:var(--muted)}
+.kpi-total strong{font-size:19px;letter-spacing:-.5px;color:var(--muted)}
+.kpi-total .meta{margin-top:4px}
+.kpi-change .meta{font-size:13px;margin-top:8px}
+@media(min-width:761px){.kpis{grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,.75fr)}}
