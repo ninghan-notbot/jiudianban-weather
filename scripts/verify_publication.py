@@ -12,7 +12,7 @@ import sys
 import time
 from urllib.request import Request, urlopen
 
-from collection_windows import SHANGHAI, daily_target, scheduled_cutoff
+from collection_windows import SHANGHAI, automatic_row, automatic_run, daily_target, scheduled_cutoff
 from projection_checks import (
     DAILY, DATA_FILES, LEDGER, LONG, MONTHLY, OBSERVATIONS, daily_archive, iso_day, monthly_projection,
     observation_projection, require, share_history,
@@ -133,9 +133,10 @@ def digest_text(value, length=64):
     return isinstance(value, str) and len(value) == length and all(char in '0123456789abcdef' for char in value)
 
 
-def scheduled_attempt(info, run_id, *, completed=False):
+def scheduled_attempt(info, run_id, *, completed=False, trigger='schedule', proof=None):
+    """First attempt of an automatically started run (GitHub schedule or proven Cloudflare dispatch)."""
     return (isinstance(info, dict) and str(info.get('id')) == run_id and
-            info.get('event') == 'schedule' and type(info.get('run_attempt')) is int and info['run_attempt'] == 1 and
+            automatic_run(info, trigger, proof) and type(info.get('run_attempt')) is int and info['run_attempt'] == 1 and
             info.get('head_branch') == 'main' and
             (not completed or (info.get('status') == 'completed' and info.get('conclusion') == 'success')))
 
@@ -162,7 +163,8 @@ def natural_manifest(row, calendar):
             row.get('proof_version') == 2 and row.get('natural_eod_candidate') is True and
             isinstance(run_id, str) and run_id.isascii() and run_id.isdecimal() and
             type(row.get('run_attempt')) is int and row['run_attempt'] == 1 and
-            row.get('event') == 'schedule' and scheduled_attempt(initial, run_id) and
+            automatic_row(initial, row) and
+            scheduled_attempt(initial, run_id, trigger=row.get('trigger', 'schedule'), proof=row.get('dispatch_proof')) and
             row.get('collection_mode') == 'full_daily' and row.get('collection_status', 'complete') == 'complete' and
             iso_day(day) and day in calendar and row.get('latest_completed_market_date') == day and
             not superseded and not recovery and eligible[-1] == day and
@@ -279,7 +281,8 @@ def natural_progress(rows, calendar, run_info):
         rid = row['run_id']
         if rid not in proofs:
             info = run_info(rid, 1)
-            proofs[rid] = (scheduled_attempt(info, rid, completed=True) and
+            proofs[rid] = (scheduled_attempt(info, rid, completed=True, trigger=row.get('trigger', 'schedule'),
+                                             proof=row.get('dispatch_proof')) and
                            info.get('created_at') == row['run_api'].get('created_at') and
                            historical_natural_proof(row, manifest, commits))
             if proofs[rid]:

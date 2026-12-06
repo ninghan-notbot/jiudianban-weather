@@ -15,6 +15,58 @@ DAILY = {
 SATURDAY = {'35 0 * * 6', '55 4 * * 6'}
 MINUTE = {'40,55 1 * * 1-5', '10,25,40,55 2,5,6 * * 1-5', '10,25 3 * * 1-5', '3 7 * * 1-5'}
 
+DISPATCH_CLAIM_MINUTES = 30
+DISPATCH_SEND_MINUTES = 5
+
+
+def _instant(value):
+    stamp = datetime.fromisoformat(str(value).replace('Z', '+00:00'))
+    if stamp.tzinfo is None:
+        raise ValueError('naive timestamp')
+    return stamp
+
+
+def automatic_run(info, trigger='schedule', proof=None):
+    """The single authority for a collector run that counts as automatically started.
+
+    A GitHub ``schedule`` event qualifies by itself. A ``workflow_dispatch`` qualifies only
+    with the Worker's Cloudflare dispatch proof for this exact run: a Worker nonce, a daily
+    window, the planned Shanghai slot that GitHub's own creation time maps back to, a send
+    time just after that slot and a run created within the claim interval of the send.
+    Hand-started runs, including ones that copy a window name, never qualify.
+    """
+    if not isinstance(info, dict):
+        return False
+    event = info.get('event')
+    if event == 'schedule':
+        return trigger in (None, 'schedule') and proof is None
+    if event != 'workflow_dispatch' or trigger != 'cloudflare' or not isinstance(proof, dict):
+        return False
+    try:
+        window = proof['window']
+        nonce = proof['nonce']
+        if (window not in DAILY or not isinstance(nonce, str) or len(nonce) != 32 or
+                any(ch not in '0123456789abcdef' for ch in nonce) or
+                str(proof['run_id']) != str(info.get('id'))):
+            return False
+        planned = _instant(proof['planned_shanghai']).astimezone(SHANGHAI)
+        dispatched = _instant(proof['dispatched_at'])
+        created = _instant(info['created_at'])
+        return (planned == scheduled_cutoff(info['created_at'], window) and
+                planned <= dispatched <= planned + timedelta(minutes=DISPATCH_SEND_MINUTES) and
+                dispatched - timedelta(minutes=1) <= created <= dispatched + timedelta(minutes=DISPATCH_CLAIM_MINUTES))
+    except (KeyError, TypeError, ValueError):
+        return False
+
+
+def automatic_row(info, row):
+    """Apply automatic_run to a run object and its published receipt row."""
+    if not isinstance(row, dict):
+        return False
+    return (row.get('event') == (info or {}).get('event') and
+            automatic_run(info, row.get('trigger', 'schedule'), row.get('dispatch_proof')))
+
+
 def collection_mode(event, cron):
     if event != 'schedule' or cron in DAILY:
         return 'daily'

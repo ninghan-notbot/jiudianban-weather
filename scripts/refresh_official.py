@@ -9,7 +9,7 @@ import base64,hashlib,json,os,subprocess,sys,time
 from observation_transport import sync_extras
 from collection_windows import (
     DAILY, SATURDAY, SHANGHAI, closed_sessions, collection_mode, daily_target, exchange_sessions, light_window,
-    market_gaps, merge_market_fields, scheduled_cutoff, target_fault,
+    automatic_run, market_gaps, merge_market_fields, scheduled_cutoff, target_fault,
 )
 from projection_checks import (
     AMOUNT, DAILY as DAILY_FILE, DATA_FILES, LEDGER, LONG, MONTHLY, OBSERVATIONS, daily_archive, finite,
@@ -31,6 +31,15 @@ assert len(funds)==37
 index_market={'000001':'sse','000300':'sse','000905':'sse','000852':'sse','000510':'sse','399001':'szse','399006':'szse'}
 blocked=set();outcomes=[]
 event=os.environ.get('GITHUB_EVENT_NAME');cron=os.environ.get('JDB_SCHEDULE','')
+# run_trigger.py claims the daily window before collection and records who started this run.
+claim_file=Path(os.environ.get('JDB_TRIGGER_FILE','run-trigger.json'))
+claimed=json.loads(claim_file.read_bytes()) if claim_file.is_file() else {}
+if (claimed.get('run_id'),claimed.get('event'))!=(os.environ.get('GITHUB_RUN_ID',''),event):claimed={}
+if claimed.get('duplicate'):raise SystemExit('This daily window is owned by another run; collection must be skipped')
+trigger='cloudflare' if event=='workflow_dispatch' and claimed.get('trigger')=='cloudflare' else 'schedule' if event=='schedule' else 'manual'
+dispatch_proof=claimed.get('proof') if trigger=='cloudflare' else None
+if trigger=='manual':cron=''
+auto=trigger!='manual' and cron in DAILY
 intraday=collection_mode(event,cron)=='minute'
 options=sys.argv[1:]
 if options not in ([], ['--market-first'], ['--target-phase'], ['--finish-phase']):
@@ -39,7 +48,7 @@ market_first=options==['--market-first']
 target_phase=options==['--target-phase']
 finish_phase=options==['--finish-phase']
 handoff=Path(os.environ.get('RUNNER_TEMP','.'))/'jiudianban-target-phase.json'
-if market_first and (intraday or event!='schedule'):sys.exit(0)
+if market_first and (intraday or not auto):sys.exit(0)
 market_receipt=Path('market-first-receipt.json')
 
 def atomic_json(file,data):
@@ -56,7 +65,7 @@ def request(url,dest,headers=None,body=None,timeout=None):
     host=urlsplit(url).hostname
     if host in blocked:return 0
     # A slow optional market or evening source cannot consume the ETF collection window.
-    short=(not headers and (market_first or (event=='schedule' and cron in DAILY and DAILY[cron][0]>=20)))
+    short=(not headers and (market_first or (auto and DAILY[cron][0]>=20)))
     args=['curl','--silent','--show-error','--location','--connect-timeout','5' if short else '12','--max-time',str(timeout or (12 if short else 40)),'--max-redirs','1','--output',str(dest),'--write-out','%{http_code}']
     if headers:
         args=[x for x in args if x!='--location']
@@ -154,9 +163,10 @@ with TemporaryDirectory() as temp:
     else:
         api_proof=run_info(run_id,attempt) if attempt else run_info(run_id)
         cutoff=local
-        if event=='schedule' and cron in DAILY:
+        if auto:
             if (not api_proof or api_proof['id']!=run_id or api_proof['run_attempt']!=attempt
-                    or api_proof['event']!='schedule' or api_proof['head_branch']!='main'):
+                    or api_proof['event']!=event or api_proof['head_branch']!='main'
+                    or not automatic_run(api_proof,trigger,dispatch_proof)):
                 raise RuntimeError('Cannot establish this scheduled run and attempt')
             cutoff=scheduled_cutoff(api_proof['created_at'],cron)
         def fetch_calendar(url):
@@ -166,14 +176,15 @@ with TemporaryDirectory() as temp:
             return json.loads(file.read_bytes())
         calendar=exchange_sessions(fetch_calendar,cutoff,local)
     eligible,superseded,late_recovery=daily_target(
-        calendar,cutoff,local,baseline['latest_data_date'],cron if event=='schedule' else '',intraday)
+        calendar,cutoff,local,baseline['latest_data_date'],cron if auto else '',intraday)
     target=eligible[-1]
     if finish_phase and (target!=stage['target'] or superseded!=stage['superseded'] or
                          late_recovery!=stage['late_recovery']):
         raise RuntimeError('Target collection handoff and official session disagree')
-    sweep=(cron=='55 4 * * 1-5' and not late_recovery) or event!='schedule'
-    evening=event=='schedule' and cron in DAILY and DAILY[cron][0]>=20
-    gap_only=evening or late_recovery or (event=='schedule' and cron in SATURDAY)
+    sweep=(cron=='55 4 * * 1-5' and not late_recovery) or not auto
+    evening=auto and DAILY[cron][0]>=20
+    gap_only=evening or late_recovery or (auto and cron in SATURDAY)
+    first_auto=lambda:scheduled_attempt(api_proof,run_id,trigger=trigger,proof=dispatch_proof)
     def collect_index(code,market):
         file=temp/('index-'+code);lookback=300 if code=='000001' else 100
         status=request(quote_url(market,code,lookback+20 if code=='000001' else lookback),file)
@@ -209,11 +220,11 @@ with TemporaryDirectory() as temp:
         early=json.loads(market_receipt.read_bytes())
         market_checked=(early.get('run_id'),early.get('attempt'),early.get('target'))==(run_id,attempt,target)
         if market_checked:outcomes.extend(early['source_outcomes'])
-    light=not intraday and event=='schedule' and light_window(cron,target,baseline)
+    light=not intraday and auto and light_window(cron,target,baseline)
     mode=('minute' if intraday else 'superseded_window' if superseded else 'late_daytime_recovery' if late_recovery
           else 'complete_recheck' if light else 'full_daily')
     full=not intraday and not light and not superseded
-    verify_current=evening and attempt==1 and scheduled_attempt(api_proof,run_id)
+    verify_current=evening and attempt==1 and first_auto()
     expected_core={f['code'] for f in catalog if f['core']}
     by_day={day['date']:day for day in baseline['daily']}
     if finish_phase and mode!=stage['mode']:
@@ -257,7 +268,7 @@ with TemporaryDirectory() as temp:
         nav_codes=[code for code in sorted(funds)
                    if not gap_only or code not in nav_ready or (verify_current and code in expected_core)]
         shares_due=not gap_only or by_day.get(target,{}).get('all_summary',{}).get('shares_coverage')!=37 or verify_current
-        announce=target_phase and attempt==1 and scheduled_attempt(api_proof,run_id) and (shares_due or bool(nav_codes))
+        announce=target_phase and attempt==1 and first_auto() and (shares_due or bool(nav_codes))
         marker=f'{run_id}/{attempt}/{target}/{mode}/{local.isoformat()}'
         if announce:
             print('::notice title=Jiudianban ETF collection started::'+marker,flush=True)
@@ -372,6 +383,9 @@ with TemporaryDirectory() as temp:
         collection_status='failed'
     else:
         collection_status='complete' if complete else 'waiting_disclosure'
+    if full and collection_status=='waiting_disclosure' and not data.get('nav_state'):
+        # Only a confirmed upstream disclosure wait may be shown as "净值待披露".
+        data['nav_state']='pending_disclosure'
     minute_changed=minute_collect and not validation_failed and observations!=published
     if collection_status=='failed':
         # No projection has been staged yet. The diagnostic receipt publishes
@@ -394,11 +408,12 @@ with TemporaryDirectory() as temp:
                 and original_upload(row,('stored_nav','already_stored_nav'))
                 and observed_day in (row.get('verified_from'),row.get('verified_to'))
                 and nav_rows.get(row['code'],{}).get('nav_source_sha256')==row['sha256']}
-    natural=bool(full and collection_status=='complete' and event=='schedule' and attempt==1
-                 and scheduled_attempt(api_proof,run_id) and not late_recovery and all(source_proofs.values())
+    natural=bool(full and collection_status=='complete' and auto and attempt==1
+                 and first_auto() and not late_recovery and all(source_proofs.values())
                  and len(expected_core)==34 and expected_core.issubset(nav_proofs))
     hashes={file:hashlib.sha256(Path(file).read_bytes()).hexdigest() for file in DATA_FILES}
     receipt={'proof_version':2,'run_id':run_id,'run_attempt':attempt,'event':event,'schedule':cron,'run_api':api_proof,
+             'trigger':trigger,'dispatch_proof':dispatch_proof,
              'natural_eod_candidate':natural,'executed_at':local.astimezone(timezone.utc).isoformat(),
              'execution_date_shanghai':local.date().isoformat(),'source_calendar_latest':closed_sessions(calendar,local)[-1],
              'latest_completed_market_date':target,'scheduled_cutoff_shanghai':cutoff.isoformat(),

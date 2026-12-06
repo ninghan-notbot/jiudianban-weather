@@ -11,7 +11,8 @@ from urllib.error import HTTPError
 from urllib.request import Request, urlopen
 
 from collection_windows import (
-    DAILY as DAILY_WINDOWS, MINUTE, SATURDAY, SHANGHAI, closed_sessions, daily_target, exchange_sessions, scheduled_cutoff,
+    DAILY as DAILY_WINDOWS, MINUTE, SATURDAY, SHANGHAI, automatic_row, closed_sessions, daily_target, exchange_sessions,
+    scheduled_cutoff,
     target_fault,
 )
 from projection_checks import (
@@ -22,6 +23,8 @@ from projection_checks import (
 from public_projection_dates import Bounds
 from public_receipts import confirmed_disclosure_wait, identifier, ledger_json, minute_proof_fields
 from verify_publication import immutable_file
+
+AUTOMATIC_EVENTS = ('schedule', 'workflow_dispatch')
 
 PUBLIC = 'https://ninghan-notbot.github.io/jiudianban-weather/'
 GITHUB = 'https://api.github.com/repos/ninghan-notbot/jiudianban-weather'
@@ -150,7 +153,7 @@ def binding_failed(job, run, due, now, calendar, share_date, target):
 
 def completed_receipt(run, row):
     meta=row.get('run_api') or {}
-    return (run.get('event')==row.get('event')==meta.get('event')=='schedule' and
+    return (run.get('event')==meta.get('event') and automatic_row(run,row) and
             run.get('run_attempt')==row.get('run_attempt')==meta.get('run_attempt')==1 and
             str(run.get('id'))==str(row.get('run_id'))==str(meta.get('id')) and
             run.get('head_branch')==meta.get('head_branch')=='main' and
@@ -368,9 +371,11 @@ def check():
     source_age_hours=round((now-stamp(source_stamp)).total_seconds()/3600,1) if source_stamp else None
     listed={}
     try:
-        run_path='/actions/workflows/daily-source.yml/runs?event=schedule&branch=main&per_page=100'
-        listed={identifier(run.get('id')):run for run in actions_witness(run_path)['workflow_runs']
-                if identifier(run.get('id')) and run.get('event')=='schedule' and run.get('head_branch')=='main'}
+        # Automatic collector runs are GitHub schedules or Cloudflare-started dispatches.
+        for run_event in AUTOMATIC_EVENTS:
+            run_path='/actions/workflows/daily-source.yml/runs?event='+run_event+'&branch=main&per_page=100'
+            listed.update({identifier(run.get('id')):run for run in actions_witness(run_path)['workflow_runs']
+                           if identifier(run.get('id')) and run.get('event')==run_event and run.get('head_branch')=='main'})
     except READ_ERRORS as error:
         note('Recent Actions activity unavailable: '+type(error).__name__)
 
@@ -389,7 +394,7 @@ def check():
             try:
                 candidate=actions_witness('/actions/runs/'+rid+'/attempts/1')
                 require(identifier(candidate.get('id'))==rid and type(candidate.get('run_attempt')) is int and
-                        candidate['run_attempt']==1 and candidate['event']=='schedule' and
+                        candidate['run_attempt']==1 and candidate['event'] in AUTOMATIC_EVENTS and
                         candidate['head_branch']=='main' and candidate['path'].split('@',1)[0]==WORKFLOW_PATH,
                         'Unexpected collector attempt identity')
                 require(stamp(candidate['created_at'])<=run_start(candidate)<=now,
@@ -417,7 +422,8 @@ def check():
         minute=ledger.get('minute_publication')
         if ledger_matches and target:
             daily_runs=[row for row in ledger['runs'] if row.get('proof_version')==2 and row.get('run_attempt')==1
-                        and row.get('event')=='schedule' and row.get('latest_completed_market_date')==target
+                        and row.get('trigger','schedule') in ('schedule','cloudflare')
+                        and row.get('latest_completed_market_date')==target
                         and row.get('collection_mode') in FULL]
     except READ_ERRORS as error:
         warn('Published collector evidence unavailable: '+type(error).__name__)
@@ -559,6 +565,9 @@ def check():
                           if candidate.get('run_attempt') == 1 and candidate.get('run_started_at') and
                           candidate.get('status') in ('in_progress','completed') and
                           named_window(candidate.get('display_title'), RUN_NAME) in DAILY_WINDOWS]
+        # A window owner (with a dated receipt) outranks a later duplicate that skipped collection.
+        receipted = {str(row['run_id']) for row in daily_runs}
+        scheduled_runs = [run for run in scheduled_runs if str(run['id']) in receipted] or scheduled_runs
         if scheduled_runs:
             observed_run = first_attempt(max(scheduled_runs,key=run_start)['id'])
     observed_id = identifier(observed_run.get('id')) if observed_run else None
