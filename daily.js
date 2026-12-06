@@ -63,9 +63,8 @@ import {comparableRows,shareChange} from './share-comparison.js?v=hierarchy-1';
   const totalCard=card('ETF份额合计',amount(aggregateValue(s,'shares')),'亿份',`${scope} · 本日份额 ${s?.shares_coverage??0}/${expected} 只`,'kpi-total');
   $('#comparison-coverage').textContent=scope+' · 可比前值 '+change.covered+'/'+expected+' 只'+(day?.previous_date?' · 比较前日 '+day.previous_date:'')+'。';
   const estimateCard=card(state.amountKind==='nav'?'份额变动金额估算（净值）':'净申赎金额估算',signedAmount(cash(s)),'亿元',`${scope} · 同日份额差及计价 ${cashCoverage(s)??0}/${expected} 只<br>${state.amountKind==='nav'?'份额差 × 同日单位净值':'份额差 × 当日收盘价'}；估算不等于现金流。`,'highlight');
-  $('#kpis').innerHTML=dayAmount
-   ?estimateCard+changeCard+totalCard
-   :changeCard+card('同日份额覆盖',String(s?.shares_coverage??0),'只',`目标 ${expected} 只；份额不是人民币金额`)+totalCard;
+  $('#kpis').innerHTML=dayAmount?estimateCard+changeCard+totalCard:changeCard+totalCard;
+  $('#kpis').classList.toggle('kpis-pair',!dayAmount);
   const members=state.data.catalog.filter(f=>state.scope==='all'||f.core).map(f=>({fund:f,value:rowCash(rowFor(day,f.code))})).filter(f=>finite(f.value)).sort((a,b)=>Math.abs(b.value)-Math.abs(a.value)).slice(0,3);
   $('#focus').hidden=!dayAmount||cashCoverage(s)!==s?.expected||!members.length;
   $('#focus-list').innerHTML=members.map(({fund,value})=>`<button class="focus-fund" data-fund="${esc(fund.code)}"><span>${esc(fund.name)}<small>${esc(fund.code)}</small></span><strong class="${tone(value)}">${signedAmount(value)} 亿元</strong></button>`).join('');
@@ -153,7 +152,10 @@ import {comparableRows,shareChange} from './share-comparison.js?v=hierarchy-1';
    else if(day?.rows.some(row=>row.nav_quality==='conflicting_nav'))notes.push('净值来源记录存在冲突，相关金额暂缺。');
    else if(day && (pool?.expected!==37 || pool.shares_coverage!==37))notes.push('当日份额尚未完整，汇总数据暂缺。');
    else if(day && state.date===data.latest_data_date && Number.isInteger(scope?.nav_coverage) && scope.nav_coverage<scope.expected){
-    message=scope.nav_coverage===0?'当日份额已更新，资金金额待净值披露后补齐。':'当日份额已更新，部分净值已披露，资金金额尚未补齐。';
+    // Only a collector-confirmed upstream wait is called a disclosure wait; anything else is reported as not obtained.
+    const pending=data.nav_state==='pending_disclosure';
+    message=scope.nav_coverage===0?(pending?'当日份额已更新，资金金额待净值披露后补齐。':'当日份额已更新，当日净值尚未取得，资金金额暂缺。')
+     :(pending?'当日份额已更新，部分净值已披露，其余待披露后补齐。':'当日份额已更新，部分净值尚未取得，资金金额尚未补齐。');
    }
   if(day && state.date===data.latest_data_date){
    const dates=[data.market_turnover?.date,...(data.market_brief?.indices||[]).map(row=>row.date)].filter(Boolean).sort();
@@ -250,6 +252,7 @@ import {comparableRows,shareChange} from './share-comparison.js?v=hierarchy-1';
   text(88,343,24,f.code+' · '+(f.exchange==='SSE'?'沪市':'深市')+' · 交易所日披露口径',cardMuted);
   text(88,421,24,nav?'份额变动金额估算（净值）':'净申赎金额估算',cardMuted);
   text(88,482,49,hasCash?signedAmount(cashValue)+' 亿元':'—',changeColor(cashValue),700);
+  if(!hasCash&&nav&&f.core)text(160,482,24,r.date===state.data.latest_data_date&&state.data.nav_state==='pending_disclosure'?'净值待披露':'净值未取得',cardMuted);
   text(88,552,24,'较上一交易日变化',cardMuted);
   text(88,609,46,percent(change.pct),changeColor(change.pct),650);
   text(88,650,21,shareUnits(change.delta),changeColor(change.delta));
