@@ -10,6 +10,7 @@ automatic; a dispatch whose Worker proof cannot be verified is treated as hand-s
 import json
 import os
 import sys
+import time
 from pathlib import Path
 from urllib.error import HTTPError, URLError
 from urllib.request import Request, urlopen
@@ -21,6 +22,26 @@ WORKER = 'https://jiudianban-weather-test.jiudianban-market-weather.workers.dev'
 TRIGGERS = ('schedule', 'cloudflare', 'manual')
 
 
+def read_json(request, timeout):
+    request.add_header('User-Agent', 'Jiudianban-Collector/1.0')
+    for attempt in range(3):
+        try:
+            with urlopen(request, timeout=timeout) as response:
+                return json.loads(response.read())
+        except HTTPError as error:
+            error.close()
+            if not 500 <= error.code < 600 or attempt == 2:
+                raise
+        except (URLError, TimeoutError, ConnectionError):
+            if attempt == 2:
+                raise
+        time.sleep(2)
+
+
+def diagnostic(error):
+    return 'HTTP ' + str(error.code) if isinstance(error, HTTPError) else type(error).__name__
+
+
 def github_run(run_id):
     token, repo = os.environ.get('GH_TOKEN'), os.environ.get('GITHUB_REPOSITORY')
     if not (token and repo and str(run_id).isdigit()):
@@ -29,9 +50,9 @@ def github_run(run_id):
     request = Request(url, headers={'Authorization': 'Bearer ' + token,
                                     'Accept': 'application/vnd.github+json'})
     try:
-        with urlopen(request, timeout=10) as response:
-            return run_meta(json.loads(response.read()), run_id, 1)
-    except (HTTPError, URLError, OSError, ValueError):
+        return run_meta(read_json(request, 10), run_id, 1)
+    except (HTTPError, URLError, OSError, ValueError) as error:
+        print('GitHub run lookup:', diagnostic(error), file=sys.stderr)
         return None
 
 
@@ -39,8 +60,7 @@ def worker_claim(body):
     secret = os.environ.get('DAILY_INGEST_SECRET', '')
     request = Request(WORKER + '/api/private/run-claim', data=json.dumps(body).encode(), method='POST',
                       headers={'Authorization': 'Bearer ' + secret, 'Content-Type': 'application/json'})
-    with urlopen(request, timeout=15) as response:
-        return json.loads(response.read())
+    return read_json(request, 15)
 
 
 def decide(event, cron, nonce, run_id, info, claim):
@@ -62,7 +82,8 @@ def decide(event, cron, nonce, run_id, info, claim):
         body['nonce'] = nonce
     try:
         reply = claim(body)
-    except (HTTPError, URLError, OSError, ValueError, TimeoutError):
+    except (HTTPError, URLError, OSError, ValueError, TimeoutError) as error:
+        result['claim_error'] = diagnostic(error)
         result['claim'] = 'worker_unavailable'
         return result
     if not isinstance(reply, dict) or reply.get('trigger') not in TRIGGERS:
@@ -105,7 +126,8 @@ def main():
         _confirmed_duplicate = _dup is True and bool(_owner) and _owner != _run_id
         if not (_confirmed_owner or _confirmed_duplicate):
             raise SystemExit(
-                'daily claim not confirmed: duplicate=%r owner_run_id=%r run_id=%r GITHUB_RUN_ATTEMPT=%r'
+                f"daily claim not confirmed: claim={result['claim']} error={result.get('claim_error', '-')} "
+                'duplicate=%r owner_run_id=%r run_id=%r GITHUB_RUN_ATTEMPT=%r'
                 % (_dup, _owner, _run_id, _os.environ.get('GITHUB_RUN_ATTEMPT'))
             )
     if os.environ.get('GITHUB_OUTPUT'):

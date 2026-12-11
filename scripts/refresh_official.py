@@ -30,6 +30,7 @@ catalog=json.loads(Path('etf-catalog.json').read_text())['funds'];funds={f['code
 assert len(funds)==37
 index_market={'000001':'sse','000300':'sse','000905':'sse','000852':'sse','000510':'sse','399001':'szse','399006':'szse'}
 blocked=set();outcomes=[]
+szse_transport_failed=False
 event=os.environ.get('GITHUB_EVENT_NAME');cron=os.environ.get('JDB_SCHEDULE','')
 # run_trigger.py claims the daily window before collection and records who started this run.
 claim_file=Path(os.environ.get('JDB_TRIGGER_FILE','run-trigger.json'))
@@ -62,11 +63,26 @@ def quote_url(market,code,lookback=100):
     return 'https://www.szse.cn/api/market/ssjjhq/getHistoryData?'+urlencode({'marketId':'1','code':code,'cycleType':'32'})
 
 def request(url,dest,headers=None,body=None,timeout=None):
+    global szse_transport_failed
     host=urlsplit(url).hostname
+
+    def relay():
+        with TemporaryDirectory() as private_dir:
+            auth=Path(private_dir)/'relay.headers'
+            auth.write_text('Authorization: Bearer '+secret+'\n')
+            status=request(worker+'/api/private/szse-fetch?'+urlencode({'url':url}),dest,headers=auth,timeout=timeout)
+            if status in (401,403,412,429):blocked.add(host)
+            return status
+
+    szse=host=='www.szse.cn' and not headers and not body
     if host in blocked:return 0
+    if szse and szse_transport_failed:return relay()
     # A slow optional market or evening source cannot consume the ETF collection window.
     short=(not headers and (market_first or (auto and DAILY[cron][0]>=20)))
     args=['curl','--silent','--show-error','--location','--connect-timeout','5' if short else '12','--max-time',str(timeout or (12 if short else 40)),'--max-redirs','1','--output',str(dest),'--write-out','%{http_code}']
+    args+=['--user-agent', 'Jiudianban-Collector/1.0' if host==urlsplit(worker).hostname
+           else 'Mozilla/5.0 (compatible; Jiudianban-Collector/1.0)']
+    if szse:args+=['--tlsv1.2','--http1.1']
     if headers:
         args=[x for x in args if x!='--location']
         args+=['--header','@'+str(headers)]
@@ -75,11 +91,21 @@ def request(url,dest,headers=None,body=None,timeout=None):
     if host.endswith('szse.cn'):args+=['--referer','https://www.szse.cn/']
     r=subprocess.run(args+[url],capture_output=True,text=True)
     status=int(r.stdout[-3:]) if r.stdout[-3:].isdigit() else 0
-    if status in (401,403,429):blocked.add(host)
+    if szse and (status==0 or status>=500) and r.returncode not in (51,60,77):
+        if r.returncode in (35,52,56):szse_transport_failed=True
+        return relay()
+    if status in (401,403,412,429) and urlsplit(url).path!='/api/private/szse-fetch':blocked.add(host)
     if r.returncode:
         print('Transport unavailable:',host,'exit',r.returncode)
         return 0
     return status
+
+def repair_sessions(eligible,target,baseline_day,auto,cron):
+    if auto:
+        return [target] if cron in SATURDAY else eligible[-3:]
+    recent=eligible[-10:]
+    return sorted(set(recent[-3:]) | {day for day in recent if baseline_day < day <= target})
+
 
 def sync_turnover_day(day,temp,request,ingest):
     results=[]
@@ -292,7 +318,7 @@ with TemporaryDirectory() as temp:
     if full:
         # Target disclosures already ran. Historical repair and market-only work
         # must not be interpreted as the active target collection step.
-        repair_days=[target] if cron in SATURDAY else eligible[-3:]
+        repair_days=repair_sessions(eligible,target,baseline['latest_data_date'],auto,cron)
         for day in repair_days:
             if day!=target and (sweep or by_day.get(day,{}).get('all_summary',{}).get('shares_coverage')!=37):
                 collect_shares(day)

@@ -68,6 +68,19 @@ def witness(url, headers=None):
     return json.loads(read(url, headers))
 
 
+def calendar_witness(url, headers):
+    try:
+        return witness(url, headers)
+    except HTTPError as error:
+        if not 500 <= error.code < 600:
+            raise
+    except READ_ERRORS:
+        pass
+    month = url.rsplit('?month=', 1)[1]
+    return witness('https://jiudianban-weather-test.jiudianban-market-weather.workers.dev'
+                   '/api/v1/trading-calendar?month=' + month, {'User-Agent': 'Jiudianban public health'})
+
+
 def actions_witness(path):
     token = os.environ.get('HEALTH_ACTIONS_TOKEN')
     return witness(GITHUB + path, {'Authorization': 'Bearer '+token} if token else None)
@@ -343,7 +356,7 @@ def check():
     sessions = []
     try:
         month_headers = {'Referer': 'https://www.szse.cn/aboutus/calendar/'}
-        calendar = exchange_sessions(lambda url: witness(url, month_headers), local)
+        calendar = exchange_sessions(lambda url: calendar_witness(url, month_headers), local)
         sessions = closed_sessions(calendar, local)
         target = sessions[-1]
         daily_archive(data, sessions=sessions)
