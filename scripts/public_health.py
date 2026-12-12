@@ -500,16 +500,6 @@ def check():
                 warn('Canonical projection readback failed validation: '+type(error).__name__)
                 break
 
-    found_activity, activity_id, activity_failure = None, None, None
-    due = last_check = None
-    if target:
-        due = datetime.fromisoformat(target).replace(hour=20, minute=10, tzinfo=SHANGHAI)
-        last_check = (due+timedelta(days=1)).replace(hour=12, minute=55)
-        last_good=run_start(first_attempt(verified['run_id'])) if verified else None
-        dated_receipts={str(row['run_id']):row for row in daily_runs}
-        discovered={**listed,**{rid:run for rid,run in original_attempts.items() if run}}
-        found_activity,activity_id,activity_failure=activity_for(discovered,first_attempt,target,due,now,last_good,note,calendar,share_date,dated_receipts)
-
     row = latest_completed
     outcomes = row.get('source_outcomes', [])
     core = {fund['code'] for fund in data['catalog'] if fund['core']}
@@ -519,6 +509,26 @@ def check():
     source_fault = row.get('collection_status') == 'failed' or bool(failed_sources)
     source_wait = (row.get('collection_status')=='waiting_disclosure' and
                    confirmed_disclosure_wait(outcomes,target,share_date,missing_nav))
+
+    found_activity, activity_id, activity_failure = None, None, None
+    due = last_check = None
+    if target:
+        due = datetime.fromisoformat(target).replace(hour=20, minute=10, tzinfo=SHANGHAI)
+        share_checkpoint = (due + timedelta(days=1)).replace(hour=12, minute=55)
+        next_trading = next((day for day in calendar if day > target), None)
+        nav_checkpoint = (datetime.fromisoformat(next_trading).replace(hour=12, minute=55, tzinfo=SHANGHAI)
+                          if next_trading else None)
+        last_check = nav_checkpoint if share_date == target else share_checkpoint
+        last_good=run_start(first_attempt(verified['run_id'])) if verified else None
+        if not verified and source_wait and not source_fault and ledger_matches and first_read_proof(row):
+            recovered = first_attempt(row['run_id'])
+            if (recovered and recovered.get('conclusion') == 'success' and
+                    row.get('share_date') == share_date == target and row.get('same_date_fund_coverage') == 37):
+                last_good = run_start(recovered)
+        dated_receipts={str(row['run_id']):row for row in daily_runs}
+        discovered={**listed,**{rid:run for rid,run in original_attempts.items() if run}}
+        found_activity,activity_id,activity_failure=activity_for(discovered,first_attempt,target,due,now,last_good,note,calendar,share_date,dated_receipts)
+
     lower_bound = sum(day > share_date for day in sessions)
     if not target or share_date > target or (latest_market and latest_market > target):
         status = 'UNVERIFIED'
@@ -527,9 +537,9 @@ def check():
     elif found_activity == 'collecting':
         status = 'CATCHING_UP'
     elif share_date < target or core_count < 34:
-        if lower_bound > 1 or local >= last_check:
+        if lower_bound > 1 or (last_check is not None and local >= last_check):
             status = 'STALE'
-        elif local < due or source_wait:
+        elif source_wait or (share_date < target and local < due):
             status = 'WAITING_DISCLOSURE'
         else:
             status = 'UNVERIFIED'
@@ -554,7 +564,7 @@ def check():
     if status == 'STALE':
         reasons.append('The target disclosure is missing past the recovery checkpoint or trails more than one official session.')
     if status == 'UNVERIFIED' and not warnings and not diagnostics:
-        if due and due <= local < last_check and (share_date < target or core_count < 34):
+        if due and due <= local and (last_check is None or local < last_check) and (share_date < target or core_count < 34):
             reasons.append('The collection window is open; current target publication, active collection, or upstream waiting is unconfirmed.')
         else:
             reasons.append('A complete matching readback for the target session could not be established.')
@@ -565,11 +575,11 @@ def check():
     if not due:
         window = 'UNKNOWN'
     elif readback:
-        window = 'VERIFIED_BY_RECOVERY_CHECKPOINT' if readback <= last_check else 'VERIFIED_AFTER_RECOVERY_CHECKPOINT'
+        window = 'VERIFIED_BY_RECOVERY_CHECKPOINT' if last_check is None or readback <= last_check else 'VERIFIED_AFTER_RECOVERY_CHECKPOINT'
     elif local < due:
         window = 'BEFORE_COLLECTION_WINDOW'
     else:
-        window = 'RECOVERY_CHECKPOINT_PASSED' if local >= last_check else 'IN_COLLECTION_WINDOW'
+        window = 'RECOVERY_CHECKPOINT_PASSED' if last_check is not None and local >= last_check else 'IN_COLLECTION_WINDOW'
     same_date = share_date == target
     shares = sum(item.get('shares') is not None for item in data['daily'][-1]['rows'])
     observed_run = completion
