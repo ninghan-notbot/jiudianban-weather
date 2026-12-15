@@ -196,7 +196,7 @@ def exchange_sessions(fetch, *clocks):
 def target_fault(outcome, target, relevant_nav):
     """Recognize only failed source calls applicable to this archive session."""
     state = outcome.get('state')
-    if outcome.get('kind') in ('daily_snapshot', 'share_history', 'observations', 'month_end', 'publication_validation'):
+    if outcome.get('kind') in ('daily_snapshot', 'share_history', 'publication_validation'):
         return outcome.get('date') == target and state == 'preserved_last_good'
     if state not in {'source_unavailable', 'private_transport_unavailable', 'private_ingest_unavailable',
                      'private_validation_failed', 'disclosure_validation_failed'}:

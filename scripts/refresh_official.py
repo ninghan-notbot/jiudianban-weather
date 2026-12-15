@@ -135,6 +135,15 @@ with TemporaryDirectory() as temp:
         status=request(worker+path+'?'+urlencode(params),dest,headers,file)
         try:body=json.loads(dest.read_bytes()) if status else {}
         except (ValueError,OSError):body={}
+        if status >= 400 and status != 409 and path == '/api/private/daily-ingest':
+            diagnostic = {k:params[k] for k in ('market','code','date') if k in params}
+            diagnostic['status'] = status
+            for key in ('error','detail'):
+                value = body.get(key) if isinstance(body,dict) else None
+                if isinstance(value,str) and secret not in value and all(
+                        c.isalnum() or c in '_ .,-()（），' for c in value):
+                    diagnostic[key] = value[:100]
+            print('Ingest rejected',json.dumps(diagnostic,ensure_ascii=False),flush=True)
         return worker_outcome(params,status,body,digest,datetime.now(timezone.utc))
     def ingest(file,market,*,target_date=None,**query):
         try:result=post_source(file,'/api/private/daily-ingest',{'market':market,**query})
@@ -256,6 +265,18 @@ with TemporaryDirectory() as temp:
     if finish_phase and mode!=stage['mode']:
         raise RuntimeError('Target collection handoff mode changed')
 
+    transient_retries = {}
+
+    def disclosure_request(url,file):
+        status = request(url,file)
+        host = urlsplit(url).hostname
+        retries = transient_retries.get(host, 0)
+        if (status == 0 or status >= 500) and host not in blocked and retries < 3:
+            transient_retries[host] = retries + 1
+            time.sleep(1.5)
+            return request(url,file)
+        return status
+
     def collect_shares(day):
         coverage=by_day.get(day,{}).get('all_summary',{}).get('shares_coverage')
         if gap_only and coverage==37 and not (verify_current and day==target):
@@ -266,7 +287,7 @@ with TemporaryDirectory() as temp:
                 'pageHelp.cacheSize':1,'pageHelp.endPage':1,'sqlId':'COMMON_SSE_ZQPZ_ETFZL_XXPL_ETFGM_SEARCH_L',
                 'STAT_DATE':day}) if market=='sse' else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({
                 'SHOWTYPE':'xlsx','CATALOGID':'scsj_fund_jjgm','TABKEY':'tab1','txtStart':day,'txtEnd':day,'jjlb':'ETF'}))
-            file=temp/(market+'-'+day);status=request(url,file)
+            file=temp/(market+'-'+day);status=disclosure_request(url,file)
             if status==200:ingest(file,market,date=day)
             else:source_failure('etf_shares',market=market,date=day,http=status,state='source_unavailable')
             time.sleep(.5)
@@ -281,7 +302,7 @@ with TemporaryDirectory() as temp:
                 'isPagination':'false','FUNDID2':code,'sqlId':'COMMON_SSE_CP_JJLB_ETFJJGK_GGSGSHQD_JBXX_C'})
                 if sh else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({
                 'SHOWTYPE':'xlsx','CATALOGID':'1833','txtDmorjc':code,'txtKsrq':nav_from,'txtZzrq':nav_to,'TABKEY':'tab1'}))
-            file=temp/('nav-'+code);status=request(url,file)
+            file=temp/('nav-'+code);status=disclosure_request(url,file)
             if status==200:
                 ingest(file,market,code=code,target_date=target,**{'from':nav_from,'to':nav_to})
             else:
@@ -356,41 +377,69 @@ with TemporaryDirectory() as temp:
                       max(day for day in calendar if day<=checked_local.date().isoformat()),checked_now)
         bounds.check(projection,kind)
 
-    if full or minute_collect:
-        component='daily_snapshot' if full else 'observations'
+    projection_errors = (RuntimeError,OSError,ValueError,KeyError,TypeError,IndexError,
+                         AttributeError,ArithmeticError,AssertionError)
+
+    def rejected(component,error):
+        source_failure(component,date=target,state='preserved_last_good',error_type=type(error).__name__)
+        print('Projection replacement rejected:',component,type(error).__name__,flush=True)
+
+    def checked_observations(candidate):
+        candidate = {**candidate,'etf_analysis':long}
+        observation_projection(candidate,published)
+        check_dates(candidate,'observations')
+        return candidate
+
+    core_validation_failed = False
+    if full:
+        component = 'daily_snapshot'
         try:
-            if full:
-                data=snapshot('/api/private/daily-snapshot','daily.json')
-                if not baseline['latest_data_date']<=data['latest_data_date']<=target:
-                    raise ValueError('Snapshot share date is outside the authorized window')
-                project_market_sections(data)
-                latest_market={'market_brief':baseline.get('market_brief'),'market_turnover':baseline.get('market_turnover')}
-                project_market_sections(latest_market)
-                merge_market_fields(latest_market,data,index_market,target)
-                # Assign both keys even when there is no accepted section.
-                data.update(latest_market)
-                daily_archive(data,catalog,baseline,eligible)
-                check_dates(data,'daily')
-                component='share_history'
-                long=snapshot('/api/private/daily-snapshot?section=share_history','share-history.json')
-                share_history(long,data,old_long)
-                check_dates(long,'long')
-            component='observations'
-            observations=snapshot('/api/private/observation-snapshot','observations.json')
-            # Only the separately checked long projection supplies this section.
-            observations['etf_analysis']=long
-            observation_projection(observations,published)
-            check_dates(observations,'observations')
-            if full and sweep:
-                component='month_end'
-                monthly=snapshot('/api/private/observation-snapshot?section=month_end','month-end.json')
-                monthly_projection(monthly,old_monthly)
-                check_dates(monthly,'monthly')
-        except (RuntimeError,OSError,ValueError,KeyError,TypeError,IndexError,AttributeError,ArithmeticError,AssertionError) as error:
-            data,long,observations,monthly=baseline,old_long,published,old_monthly
-            validation_failed=True
-            source_failure(component,date=target,state='preserved_last_good',error_type=type(error).__name__)
-            print('Projection replacement rejected:',component,type(error).__name__,str(error),flush=True)
+            data=snapshot('/api/private/daily-snapshot','daily.json')
+            if not baseline['latest_data_date']<=data['latest_data_date']<=target:
+                raise ValueError('Snapshot share date is outside the authorized window')
+            project_market_sections(data)
+            latest_market={'market_brief':baseline.get('market_brief'),'market_turnover':baseline.get('market_turnover')}
+            project_market_sections(latest_market)
+            merge_market_fields(latest_market,data,index_market,target)
+            # Assign both keys even when there is no accepted section.
+            data.update(latest_market)
+            daily_archive(data,catalog,baseline,eligible)
+            check_dates(data,'daily')
+            component='share_history'
+            long=snapshot('/api/private/daily-snapshot?section=share_history','share-history.json')
+            share_history(long,data,old_long)
+            check_dates(long,'long')
+        except projection_errors as error:
+            rejected(component,error)
+            core_validation_failed = True
+
+    if (full and not core_validation_failed) or minute_collect:
+        try:
+            observations = checked_observations(snapshot('/api/private/observation-snapshot','observations.json'))
+        except projection_errors as error:
+            rejected('observations',error)
+            if minute_collect:
+                validation_failed = True
+            else:
+                try:
+                    observations = checked_observations(published)
+                except projection_errors as fallback_error:
+                    rejected('publication_validation',fallback_error)
+                    core_validation_failed = True
+
+    if full and sweep and not core_validation_failed:
+        try:
+            candidate = snapshot('/api/private/observation-snapshot?section=month_end','month-end.json')
+            monthly_projection(candidate,old_monthly)
+            check_dates(candidate,'monthly')
+            monthly = candidate
+        except projection_errors as error:
+            rejected('month_end',error)
+
+    if core_validation_failed:
+        data,long,observations,monthly = baseline,old_long,published,old_monthly
+        validation_failed = True
+
     def archive_facts(projection):
         observed_day=projection['latest_data_date']
         latest=projection['daily'][-1]
@@ -422,7 +471,7 @@ with TemporaryDirectory() as temp:
         if full:
             atomic_json(DAILY_FILE,data)
             atomic_json(LONG,long)
-            if sweep:atomic_json(MONTHLY,monthly)
+            if sweep and monthly is not old_monthly:atomic_json(MONTHLY,monthly)
         atomic_json(OBSERVATIONS,observations)
     outcomes=[source_outcome(outcome) for outcome in outcomes]
     source_proofs={market:any(row.get('market')==market and row.get('date')==observed_day

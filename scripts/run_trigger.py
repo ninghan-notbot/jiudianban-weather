@@ -24,18 +24,18 @@ TRIGGERS = ('schedule', 'cloudflare', 'manual')
 
 def read_json(request, timeout):
     request.add_header('User-Agent', 'Jiudianban-Collector/1.0')
-    for attempt in range(3):
+    for delay in (2, 4, 8, None):
         try:
             with urlopen(request, timeout=timeout) as response:
                 return json.loads(response.read())
         except HTTPError as error:
             error.close()
-            if not 500 <= error.code < 600 or attempt == 2:
+            if not 500 <= error.code < 600 or delay is None:
                 raise
         except (URLError, TimeoutError, ConnectionError):
-            if attempt == 2:
+            if delay is None:
                 raise
-        time.sleep(2)
+        time.sleep(delay)
 
 
 def diagnostic(error):
