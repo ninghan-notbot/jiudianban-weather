@@ -516,20 +516,29 @@ def check():
         due = datetime.fromisoformat(target).replace(hour=20, minute=10, tzinfo=SHANGHAI)
         share_checkpoint = (due + timedelta(days=1)).replace(hour=12, minute=55)
         next_trading = next((day for day in calendar if day > target), None)
-        nav_checkpoint = (datetime.fromisoformat(next_trading).replace(hour=12, minute=55, tzinfo=SHANGHAI)
-                          if next_trading else None)
-        last_check = nav_checkpoint if share_date == target else share_checkpoint
-        last_good=run_start(first_attempt(verified['run_id'])) if verified else None
+        base_nav_checkpoint = (datetime.fromisoformat(next_trading).replace(hour=12, minute=55, tzinfo=SHANGHAI)
+                               if next_trading else None)
+        nav_checkpoint = base_nav_checkpoint
+        last_good = run_start(first_attempt(verified['run_id'])) if verified else None
         if not verified and source_wait and not source_fault and ledger_matches and first_read_proof(row):
             recovered = first_attempt(row['run_id'])
-            if (recovered and recovered.get('conclusion') == 'success' and
-                    row.get('share_date') == share_date == target and row.get('same_date_fund_coverage') == 37):
-                last_good = run_start(recovered)
+            if recovered and recovered.get('conclusion') == 'success':
+                if row.get('share_date') == share_date == target and row.get('same_date_fund_coverage') == 37:
+                    last_good = run_start(recovered)
+                    if base_nav_checkpoint and base_nav_checkpoint <= stamp(row['executed_at']) <= now:
+                        nav_checkpoint = base_nav_checkpoint.replace(hour=20, minute=10)
+                elif row.get('share_date') == share_date and share_date < target:
+                    # An expired wait becomes stale; the already recovered failure stays resolved.
+                    last_good = run_start(recovered)
+        last_check = nav_checkpoint if share_date == target else share_checkpoint
         dated_receipts={str(row['run_id']):row for row in daily_runs}
         discovered={**listed,**{rid:run for rid,run in original_attempts.items() if run}}
         found_activity,activity_id,activity_failure=activity_for(discovered,first_attempt,target,due,now,last_good,note,calendar,share_date,dated_receipts)
 
     lower_bound = sum(day > share_date for day in sessions)
+    # The closed-session target rolls forward before the prior NAV extension expires.
+    if target and lower_bound == 1 and core_count < 34 and local >= due:
+        last_check = due
     if not target or share_date > target or (latest_market and latest_market > target):
         status = 'UNVERIFIED'
     elif found_activity == 'failed' or (source_fault and found_activity != 'collecting'):

@@ -9,6 +9,7 @@ automatic; a dispatch whose Worker proof cannot be verified is treated as hand-s
 """
 import json
 import os
+import re
 import sys
 import time
 from pathlib import Path
@@ -86,22 +87,25 @@ def decide(event, cron, nonce, run_id, info, claim):
         result['claim_error'] = diagnostic(error)
         result['claim'] = 'worker_unavailable'
         return result
-    if not isinstance(reply, dict) or reply.get('trigger') not in TRIGGERS:
-        result['claim'] = 'worker_reply_invalid'
+    def reject(claim_status):
+        result['claim'] = claim_status
+        reason = str(reply.get('reason') or '') if isinstance(reply, dict) else ''
+        if re.fullmatch(r'[A-Za-z0-9_]{1,40}', reason) and reason != nonce:
+            result['claim_reason'] = reason
         return result
+
+    if not isinstance(reply, dict) or reply.get('trigger') not in TRIGGERS:
+        return reject('worker_reply_invalid')
     proof = reply.get('proof') if reply['trigger'] == 'cloudflare' else None
     if reply['trigger'] == 'cloudflare' and not automatic_run(info, 'cloudflare', proof):
-        result['claim'] = 'dispatch_proof_rejected'
-        return result
+        return reject('dispatch_proof_rejected')
     if reply['trigger'] == 'manual' or (reply['trigger'] == 'schedule') != (event == 'schedule'):
-        result['claim'] = 'dispatch_proof_rejected' if event == 'workflow_dispatch' else 'worker_reply_invalid'
-        return result
+        return reject('dispatch_proof_rejected' if event == 'workflow_dispatch' else 'worker_reply_invalid')
     owner = str(reply.get('owner_run_id') or '')
     result.update(trigger=reply['trigger'], proof=proof, owner_run_id=owner or None,
                   claim='owner' if owner == run_id else 'duplicate', duplicate=bool(owner) and owner != run_id)
     if not owner:
-        result['claim'] = 'worker_reply_invalid'
-        result['duplicate'] = False
+        return reject('worker_reply_invalid')
     return result
 
 
@@ -127,6 +131,7 @@ def main():
         if not (_confirmed_owner or _confirmed_duplicate):
             raise SystemExit(
                 f"daily claim not confirmed: claim={result['claim']} error={result.get('claim_error', '-')} "
+                f"reason={result.get('claim_reason', '-')} "
                 'duplicate=%r owner_run_id=%r run_id=%r GITHUB_RUN_ATTEMPT=%r'
                 % (_dup, _owner, _run_id, _os.environ.get('GITHUB_RUN_ATTEMPT'))
             )

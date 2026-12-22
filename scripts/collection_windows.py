@@ -122,20 +122,31 @@ def complete_projection(block, target, catalog):
     return all(r.get('nav_date') == target and r.get('continuous') is True
                and r.get('nav_estimated_share_change_yuan') is not None for r in rows if r['code'] in core)
 
+def shares_complete_projection(block, target, catalog):
+    if block.get('date') != target:
+        return False
+    funds = {f['code'] for f in catalog}
+    core = {f['code'] for f in catalog if f['core']}
+    rows = block.get('rows', [])
+    if not (len(rows) == 37 == len(funds) and len(core) == 34 and {r.get('code') for r in rows} == funds):
+        return False
+    if not all(r.get('date') == target and type(r.get('shares')) is int and r['shares'] >= 0 for r in rows):
+        return False
+    return all(r.get('continuous') is True and r.get('delta_shares') is not None
+               for r in rows if r['code'] in core)
+
+
 def light_window(cron, target, daily):
     if cron not in SATURDAY:
         return False
-    if not complete_projection(daily['daily'][-1], target, daily['catalog']):
+    if not shares_complete_projection(daily['daily'][-1], target, daily['catalog']):
         return False
     market = daily.get('market_turnover') or {}
     indices = (daily.get('market_brief') or {}).get('indices') or []
     required = {'000001','000300','000905','000852','000510','399001','399006'}
     if not market.get('complete') or market.get('date') != target or {r.get('code') for r in indices if r.get('date') == target} != required:
         return False
-    # Only the Saturday shortcut depends on already complete public data.
-    # Weekday windows verify their own sources instead of trusting an old receipt.
-    return all(row.get('nav_date') == target and type(row.get('unit_nav')) in (int,float)
-               and row['unit_nav'] > 0 for row in daily['daily'][-1]['rows'])
+    return True
 
 def market_gaps(daily, target, index_codes):
     market = daily.get('market_turnover') or {}

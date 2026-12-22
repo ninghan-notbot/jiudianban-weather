@@ -3,7 +3,7 @@ No quote originals or per-security trading information are published by this run
 """
 from datetime import datetime,timedelta,timezone
 from pathlib import Path
-from urllib.parse import urlencode,urlsplit
+from urllib.parse import parse_qs,urlencode,urlsplit
 from tempfile import TemporaryDirectory
 import base64,hashlib,json,os,subprocess,sys,time
 from observation_transport import sync_extras
@@ -82,7 +82,7 @@ def request(url,dest,headers=None,body=None,timeout=None):
     args=['curl','--silent','--show-error','--location','--connect-timeout','5' if short else '12','--max-time',str(timeout or (12 if short else 40)),'--max-redirs','1','--output',str(dest),'--write-out','%{http_code}']
     args+=['--user-agent', 'Jiudianban-Collector/1.0' if host==urlsplit(worker).hostname
            else 'Mozilla/5.0 (compatible; Jiudianban-Collector/1.0)']
-    if szse:args+=['--tlsv1.2','--http1.1']
+    if szse or host=='query.sse.com.cn':args+=['--tlsv1.2','--http1.1']
     if headers:
         args=[x for x in args if x!='--location']
         args+=['--header','@'+str(headers)]
@@ -94,7 +94,9 @@ def request(url,dest,headers=None,body=None,timeout=None):
     if szse and (status==0 or status>=500) and r.returncode not in (51,60,77):
         if r.returncode in (35,52,56):szse_transport_failed=True
         return relay()
-    if status in (401,403,412,429) and urlsplit(url).path!='/api/private/szse-fetch':blocked.add(host)
+    if status in (401,403,412,429) and urlsplit(url).path!='/api/private/szse-fetch':
+        blocked.add(host)
+        print('Source refused:',host,'HTTP',status,flush=True)
     if r.returncode:
         print('Transport unavailable:',host,'exit',r.returncode)
         return 0
@@ -206,7 +208,15 @@ with TemporaryDirectory() as temp:
             cutoff=scheduled_cutoff(api_proof['created_at'],cron)
         def fetch_calendar(url):
             file=temp/'official-sessions.json'
-            if request(url,file)!=200:
+            status = request(url,file)
+            if status != 200 and urlsplit(url).hostname not in blocked:
+                time.sleep(1.5)
+                status = request(url,file)
+            if status != 200:
+                month = parse_qs(urlsplit(url).query).get('month',[''])[0]
+                if month:
+                    status = request(worker+'/api/v1/trading-calendar?'+urlencode({'month':month}),file)
+            if status != 200:
                 raise RuntimeError('Official SZSE session calendar unavailable')
             return json.loads(file.read_bytes())
         calendar=exchange_sessions(fetch_calendar,cutoff,local)
@@ -307,7 +317,7 @@ with TemporaryDirectory() as temp:
                 ingest(file,market,code=code,target_date=target,**{'from':nav_from,'to':nav_to})
             else:
                 source_failure('nav',market=market,code=code,target_date=target,http=status,state='source_unavailable')
-            time.sleep(.5)
+            time.sleep(.8 if sh else .5)
 
     if full and not finish_phase:
         nav_ready={row['code'] for row in by_day.get(target,{}).get('rows',[])
