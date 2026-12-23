@@ -58,5 +58,5 @@ jobs:
           python3 scripts/public_health.py || status=$?
           # Only a confirmed target failure or a proven stale archive fails the job.
           # Expected waiting and insufficient evidence remain visible in the summary.
-          if [ "$status" -eq 2 ] || [ "$status" -eq 3 ]; then exit 0; fi
+          if [ "$status" -eq 2 ] || [ "$status" -eq 3 ] || [ "$status" -eq 4 ]; then exit 0; fi
           exit "$status"

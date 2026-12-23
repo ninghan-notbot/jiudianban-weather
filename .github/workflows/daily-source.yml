@@ -35,6 +35,9 @@ concurrency:
   cancel-in-progress: false
 jobs:
   refresh:
+    outputs:
+      skip: ${{ steps.claim.outputs.skip }}
+      retry_sse: ${{ steps.target.outputs.retry_sse }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     steps:
@@ -75,6 +78,82 @@ jobs:
           if test -f market-first-receipt.json; then
             cp market-first-receipt.json "$GITHUB_WORKSPACE/market-first-receipt.json"
           fi
+      - name: Bind the collector to the newest public archive [${{ github.event.schedule || inputs.window || github.event_name }}]
+        if: steps.claim.outputs.skip != 'true'
+        shell: bash
+        run: |
+          git fetch --no-tags origin main
+          git merge --ff-only FETCH_HEAD
+      - name: Collect target ETF shares and NAV [${{ github.event.schedule || inputs.window || github.event_name }}]
+        if: steps.claim.outputs.skip != 'true'
+        id: target
+        env:
+          JDB_ALLOW_RUNNER_RETRY: '1'
+          DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          JDB_SCHEDULE: ${{ github.event.schedule || inputs.window }}
+          JDB_TRIGGER_FILE: ${{ github.workspace }}/run-trigger.json
+        shell: bash
+        run: python3 scripts/refresh_official.py --target-phase
+      - name: Validate the dated archive and auxiliary projections
+        if: steps.claim.outputs.skip != 'true' && steps.target.outputs.retry_sse != 'true'
+        env:
+          DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          JDB_SCHEDULE: ${{ github.event.schedule || inputs.window }}
+          JDB_TRIGGER_FILE: ${{ github.workspace }}/run-trigger.json
+        shell: bash
+        run: python3 scripts/refresh_official.py --finish-phase
+      - name: Publish bounded fund disclosures and original observations
+        if: steps.claim.outputs.skip != 'true' && steps.target.outputs.retry_sse != 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: bash
+        run: |
+          python3 scripts/verify_publication.py check
+          git add -- daily-data.v1.json observations-data.v1.json share-history.v1.json month-end.v1.json natural-run.v1.json
+          export JDB_CONTENT_CHANGED=0
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Update verified fund disclosures and observation evidence'
+            git push origin HEAD:main
+            export JDB_CONTENT_CHANGED=1
+          fi
+          python3 scripts/verify_publication.py before-ledger
+          export JDB_CONTENT_CHANGED=0
+          git add -- natural-run.v1.json
+          if ! git diff --cached --quiet; then
+            git -c user.name='github-actions[bot]' -c user.email='41898282+github-actions[bot]@users.noreply.github.com' commit -m 'Record canonical publication for the existing run attempt'
+            git push origin HEAD:main
+            export JDB_CONTENT_CHANGED=1
+          fi
+          python3 scripts/verify_publication.py final
+      - name: Retain this actual run receipt
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: daily-observation-run-${{ github.run_id }}-${{ github.run_attempt }}
+          path: |
+            run-receipt.json
+            run-trigger.json
+          if-no-files-found: warn
+          retention-days: 30
+  refresh_retry:
+    needs: refresh
+    if: needs.refresh.outputs.retry_sse == 'true' && needs.refresh.outputs.skip != 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - uses: actions/checkout@v4
+      - name: Claim this daily window
+        id: claim
+        env:
+          DAILY_INGEST_SECRET: ${{ secrets.DAILY_INGEST_SECRET }}
+          GH_TOKEN: ${{ github.token }}
+          JDB_SCHEDULE: ${{ github.event.schedule || inputs.window }}
+          JDB_NONCE: ${{ inputs.nonce }}
+          JDB_TRIGGER_FILE: ${{ github.workspace }}/run-trigger.json
+        shell: bash
+        run: python3 scripts/run_trigger.py
       - name: Bind the collector to the newest public archive [${{ github.event.schedule || inputs.window || github.event_name }}]
         if: steps.claim.outputs.skip != 'true'
         shell: bash
@@ -126,7 +205,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@v4
         with:
-          name: daily-observation-run-${{ github.run_id }}-${{ github.run_attempt }}
+          name: daily-observation-run-${{ github.run_id }}-${{ github.run_attempt }}-retry
           path: |
             run-receipt.json
             run-trigger.json
