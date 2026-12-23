@@ -332,6 +332,23 @@ def minute_covers(slot, daily, current, hashes, first_attempt, now, immutable):
     return manifest.get('minute_publication')==original and matches_daily_core(current,hashes[DAILY],slot,immutable)
 
 
+def exit_code(summary):
+    status = summary.get('health_status')
+    if status == 'PASS':
+        return 0
+    if status in ('WAITING_DISCLOSURE', 'CATCHING_UP'):
+        return 2
+    if status == 'UNVERIFIED':
+        return 3
+    if (status == 'RUN_FAILURE' and summary.get('collection_window_status') == 'IN_COLLECTION_WINDOW'
+            and summary.get('observed_lag_lower_bound') in (0, 1)
+            and summary.get('collection_activity_run_id') is not None
+            and summary.get('failed_run_already_alerted') is True
+            and summary.get('failed_run_is_final_window') is not True):
+        return 4
+    return 1
+
+
 def check():
     now = datetime.now(timezone.utc)
     local = now.astimezone(SHANGHAI)
@@ -510,6 +527,7 @@ def check():
     source_wait = (row.get('collection_status')=='waiting_disclosure' and
                    confirmed_disclosure_wait(outcomes,target,share_date,missing_nav))
 
+    discovered = {}
     found_activity, activity_id, activity_failure = None, None, None
     due = last_check = None
     if target:
@@ -619,7 +637,15 @@ def check():
             process_time = stamp(evidence_row['executed_at']).astimezone(SHANGHAI)
             if started <= process_time <= local:
                 collector_started = process_time
-    return {
+    final_windows = ('55 4 * * 1-5', '55 4 * * 6')
+    failed_run = discovered.get(str(activity_id), {})
+    failed_run_is_final_window = (
+        observed_cron in final_windows or
+        named_window(failed_run.get('display_title'), RUN_NAME) in final_windows or
+        (str(row.get('run_id')) == str(activity_id) and row.get('schedule') in final_windows))
+    summary = {
+        'failed_run_already_alerted': found_activity == 'failed',
+        'failed_run_is_final_window': failed_run_is_final_window,
         'checked_utc': now.isoformat(), 'event': os.environ.get('GITHUB_EVENT_NAME', 'local_read_only_check'),
         'run_attempt': os.environ.get('GITHUB_RUN_ATTEMPT'), 'homepage': 'daily', 'funds': 37, 'core': 34,
         'latest_shares': share_date, 'latest_closed_index': latest_market, 'latest_sse_session': latest_sse,
@@ -646,6 +672,8 @@ def check():
         'stale_error': status if status in ('STALE', 'RUN_FAILURE') else None,
         'render_check': 'separate', 'three_day_natural_acceptance': 'not inferred from this check',
     }
+    summary['in_window_alert_deduped'] = exit_code(summary) == 4
+    return summary
 
 
 def automatic_heartbeat(status):
@@ -729,11 +757,11 @@ if __name__ == '__main__':
     if os.environ.get('GITHUB_STEP_SUMMARY'):
         with Path(os.environ['GITHUB_STEP_SUMMARY']).open('a') as out:
             write_summary(out, summary)
-    if status in ('RUN_FAILURE', 'STALE'):
+    code = exit_code(summary)
+    if code == 4:
+        print('::warning::RUN_FAILURE — already alerted by failed collector run; awaiting next scheduled recovery window')
+    elif code == 1:
         print('::error::'+status)
-        sys.exit(1)
-    if status == 'UNVERIFIED':
+    elif code == 3:
         print('::warning::UNVERIFIED — insufficient evidence to establish product health')
-        sys.exit(3)
-    if status in ('WAITING_DISCLOSURE', 'CATCHING_UP'):
-        sys.exit(2)
+    sys.exit(code)

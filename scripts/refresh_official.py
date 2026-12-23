@@ -126,6 +126,18 @@ def sync_turnover_day(day,temp,request,ingest):
     return results
 
 
+def should_handoff_sse(sse_share_status=None, nav_sse_failures=0, sse_blocked=False, allow_retry=False):
+    return bool(allow_retry and (
+        sse_blocked or nav_sse_failures >= 2 or
+        (sse_share_status is not None and
+         (sse_share_status in (0, 401, 403, 412, 429) or sse_share_status >= 500))))
+
+
+allow_runner_retry = target_phase and os.environ.get('JDB_ALLOW_RUNNER_RETRY') == '1'
+sse_retry_needed = False
+sse_share_status = None
+nav_sse_failures = 0
+
 with TemporaryDirectory() as temp:
     temp=Path(temp);headers=temp/'auth.headers'
     def authorize(extra=''):
@@ -288,6 +300,7 @@ with TemporaryDirectory() as temp:
         return status
 
     def collect_shares(day):
+        global sse_share_status, sse_retry_needed
         coverage=by_day.get(day,{}).get('all_summary',{}).get('shares_coverage')
         if gap_only and coverage==37 and not (verify_current and day==target):
             return
@@ -298,11 +311,18 @@ with TemporaryDirectory() as temp:
                 'STAT_DATE':day}) if market=='sse' else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({
                 'SHOWTYPE':'xlsx','CATALOGID':'scsj_fund_jjgm','TABKEY':'tab1','txtStart':day,'txtEnd':day,'jjlb':'ETF'}))
             file=temp/(market+'-'+day);status=disclosure_request(url,file)
+            if market == 'sse' and allow_runner_retry:
+                sse_share_status = status
+                if should_handoff_sse(sse_share_status=sse_share_status,
+                                      sse_blocked='query.sse.com.cn' in blocked, allow_retry=True):
+                    sse_retry_needed = True
+                    return
             if status==200:ingest(file,market,date=day)
             else:source_failure('etf_shares',market=market,date=day,http=status,state='source_unavailable')
             time.sleep(.5)
 
     def collect_nav(codes):
+        global nav_sse_failures, sse_retry_needed
         # NAV uses statutory accounting disclosures. SSE PCF is latest-only and
         # the SZSE workbook is validated against its dated bounded query.
         nav_to=cutoff.date().isoformat();nav_from=(cutoff.date()-timedelta(days=14)).isoformat()
@@ -313,6 +333,13 @@ with TemporaryDirectory() as temp:
                 if sh else 'https://www.szse.cn/api/report/ShowReport?'+urlencode({
                 'SHOWTYPE':'xlsx','CATALOGID':'1833','txtDmorjc':code,'txtKsrq':nav_from,'txtZzrq':nav_to,'TABKEY':'tab1'}))
             file=temp/('nav-'+code);status=disclosure_request(url,file)
+            if sh and (status in (0, 401, 403, 412, 429) or status >= 500):
+                nav_sse_failures += 1
+                if allow_runner_retry and should_handoff_sse(
+                        nav_sse_failures=nav_sse_failures,
+                        sse_blocked='query.sse.com.cn' in blocked, allow_retry=True):
+                    sse_retry_needed = True
+                    return
             if status==200:
                 ingest(file,market,code=code,target_date=target,**{'from':nav_from,'to':nav_to})
             else:
@@ -331,11 +358,18 @@ with TemporaryDirectory() as temp:
             print('::notice title=Jiudianban ETF collection started::'+marker,flush=True)
         try:
             if shares_due:collect_shares(target)
-            collect_nav(nav_codes)
+            if not sse_retry_needed:collect_nav(nav_codes)
         finally:
             if announce:
                 print('::notice title=Jiudianban ETF collection ended::'+marker,flush=True)
     if target_phase:
+        retry = allow_runner_retry and sse_retry_needed
+        if os.environ.get('GITHUB_OUTPUT'):
+            with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+                print('retry_sse=' + ('true' if retry else 'false'), file=output)
+        if retry:
+            print('SSE source unreachable on primary runner; handing off to fresh runner job', flush=True)
+            sys.exit(0)
         atomic_json(handoff,{'identity':identity,'run_api':api_proof,'calendar':calendar,
                              'cutoff':cutoff.isoformat(),'started':local.isoformat(),'outcomes':outcomes,
                              'target':target,'superseded':superseded,'late_recovery':late_recovery,'mode':mode})
