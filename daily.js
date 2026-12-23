@@ -228,7 +228,7 @@ import {comparableRows,shareChange} from './share-comparison.js?v=hierarchy-1';
  }
 
  let svgURL=null,pngURL=null;
- function shareURL(){const u=new URL('https://ninghan-notbot.github.io/jiudianban-weather/');u.searchParams.set('code',state.selected);u.searchParams.set('date',state.date);u.searchParams.set('scope',state.scope);if(state.basket!=='all')u.searchParams.set('basket',state.basket);u.searchParams.set('v',document.querySelector('meta[name="jdb-release"]').content);return u.href;}
+ function shareURL(){const u=new URL(location.origin === 'https://weather.notbotlabs.com' ? 'https://weather.notbotlabs.com/' : 'https://ninghan-notbot.github.io/jiudianban-weather/');u.searchParams.set('code',state.selected);u.searchParams.set('date',state.date);u.searchParams.set('scope',state.scope);if(state.basket!=='all')u.searchParams.set('basket',state.basket);u.searchParams.set('v',document.querySelector('meta[name="jdb-release"]').content);return u.href;}
  function modalShare(title,content){$('#share-title').textContent=title;$('#share-content').innerHTML=content;$('#share-dialog').showModal();}
  async function copyLink(){if(!state.data||state.data.mode!=='public'){toast('私人研究候选不生成正式推广链接');return;}try{await navigator.clipboard.writeText(shareURL());document.dispatchEvent(new CustomEvent('jdb:share'));toast('已复制所选 ETF 与真实数据日期的公开链接');}catch{modalShare('复制观察链接',`<p>长按或选中下方链接复制。</p><input class="copy-input" readonly aria-label="当前每日观察链接" value="${esc(shareURL())}">`);}}
  async function sharePage(){if(!state.data||state.data.mode!=='public'){toast('私人研究候选不生成正式推广链接');return;}if(/MicroMessenger/i.test(navigator.userAgent)){modalShare('在微信中分享','<p>点击微信右上角“···”，选择“发送给朋友”或“分享到朋友圈”。无需离开微信内置浏览器。也可使用首页“复制链接”。</p>');return;}if(navigator.share){try{await navigator.share({title:document.title,text:document.querySelector('meta[name="description"]').content,url:shareURL()});document.dispatchEvent(new CustomEvent('jdb:share'));return;}catch(e){if(e.name==='AbortError')return;}}await copyLink();}
@@ -276,7 +276,7 @@ import {comparableRows,shareChange} from './share-comparison.js?v=hierarchy-1';
   text(64,891,20,'不是现金流、成交额或特定机构交易。',cardMuted);
   text(64,929,20,hasCash?(nav?'数据来源：交易所份额及基金法定单位净值披露。':'数据来源：沪深交易所官方日披露与日终行情。'):'数据来源：沪深交易所官方每日ETF规模披露。',cardMuted);
   text(64,1007,25,'扫码查看该 ETF 与数据日',cardInk,650);
-  text(64,1049,17,'ninghan-notbot.github.io/jiudianban-weather/',cardMuted);
+  text(64,1049,17,location.origin === 'https://weather.notbotlabs.com' ? 'weather.notbotlabs.com' : 'ninghan-notbot.github.io/jiudianban-weather/',cardMuted);
   text(64,1090,19,scope+' · '+basket,cardMuted);
   text(64,1166,17,'仅供市场观察，不构成投资建议',cardMuted);
   qr(cardQR(url));
@@ -326,7 +326,7 @@ import {comparableRows,shareChange} from './share-comparison.js?v=hierarchy-1';
  }
  function showWechatCard(card){
   const target=new URL(card.url);
-  const endpoint=new URL('/public/share-card-hd.png','https://jiudianban-weather-test.jiudianban-market-weather.workers.dev');
+  const endpoint=new URL('/public/share-card-hd.png',location.origin === 'https://weather.notbotlabs.com' ? location.origin : 'https://jiudianban-weather-test.jiudianban-market-weather.workers.dev');
   endpoint.search=target.search;
   endpoint.searchParams.set('layout','hierarchy-1');
   const alt=esc(card.r.date+' · '+card.f.code+' ETF 观测图卡');

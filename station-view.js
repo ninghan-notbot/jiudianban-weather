@@ -1,13 +1,21 @@
 (() => {
   'use strict';
-  const site = 'https://ninghan-notbot.github.io';
-  const base = '/jiudianban-weather/';
+  const site = location.origin;
+  const config = new Map([
+    ['https://ninghan-notbot.github.io', {
+      base: '/jiudianban-weather/',
+      endpoint: 'https://jiudianban-weather-test.jiudianban-market-weather.workers.dev/api/v1/events'
+    }],
+    ['https://weather.notbotlabs.com', {base: '/', endpoint: '/api/v1/events'}]
+  ]).get(site);
+  if (!config) return;
+  const {base, endpoint} = config;
   const views = new Map([
     [base, 'daily'], [base + 'index.html', 'daily'],
     [base + 'disclosures.html', 'disclosures'], [base + 'market-indices.html', 'indices']
   ]);
   const view = views.get(location.pathname);
-  if (location.origin !== site || !view) return;
+  if (!view) return;
   let previouslyDeclined = false;
   try {
     previouslyDeclined = localStorage.getItem('jdb-analytics-consent') === 'no';
@@ -47,7 +55,6 @@
 
   const channel = qa ? 'qa' : source === 'wechat' || /MicroMessenger/i.test(navigator.userAgent)
     ? 'wechat' : source === 'x' ? 'x' : document.referrer ? 'other' : 'direct';
-  const endpoint = 'https://jiudianban-weather-test.jiudianban-market-weather.workers.dev/api/v1/events';
   function send(kind) {
     fetch(endpoint, {method:'POST', credentials:'omit', referrerPolicy:'no-referrer',
       headers:{'Content-Type':'application/json'}, keepalive:true,
